@@ -19,7 +19,6 @@ return new class extends Migration
             $table->foreignId('floor_id')->constrained('floors')->restrictOnDelete();
             $table->string('flat_number');
             $table->string('name')->nullable();
-            $table->string('flat_type', 32)->nullable();
             $table->decimal('area', 12, 2)->nullable();
             $table->string('area_unit', 8)->default('sqft');
             $table->unsignedInteger('bedroom_count')->default(0);
@@ -42,7 +41,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('flat_id')->constrained('floor_flats')->cascadeOnDelete();
             $table->string('name')->nullable();
-            $table->string('room_type', 32);
             $table->decimal('length', 12, 2)->nullable();
             $table->decimal('width', 12, 2)->nullable();
             $table->decimal('area', 12, 2)->nullable();
@@ -64,7 +62,7 @@ return new class extends Migration
             $table->softDeletes();
             $table->timestamps();
 
-            $table->index(['flat_id', 'room_type']);
+            $table->index(['flat_id', 'name']);
         });
 
         Schema::create('floor_common_areas', function (Blueprint $table) {

@@ -93,7 +93,7 @@ class FloorController extends Controller
     {
         $floor->load([
             'building.site',
-            'floorPlans.floor',
+            'floorPlans.floor' => fn ($query) => $query->withCount('flats'),
             'floorPlans.building.site',
             'flats.rooms',
             'commonAreas',

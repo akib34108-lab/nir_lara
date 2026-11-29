@@ -7,7 +7,14 @@
             <div class="card-body">
                 <h4 class="card-title">Upload Floor Plan</h4>
                 @if($errors->any())
-                    <div class="alert alert-danger">Please correct the highlighted fields.</div>
+                    <div class="alert alert-danger">
+                        <p class="mb-1">Please correct the following errors:</p>
+                        <ul class="mb-0">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @endif
                 <form method="POST" action="{{ route('floor-plans.store') }}" enctype="multipart/form-data">
                     @csrf

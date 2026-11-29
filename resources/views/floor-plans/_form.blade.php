@@ -30,6 +30,7 @@
                         data-floor-type="{{ $floor->floor_type }}"
                         data-floor-area="{{ $floor->floor_area }}"
                         data-floor-area-unit="{{ $floor->floor_area_unit }}"
+                        data-common-area="{{ number_format((float) ($floor->common_area ?? 0), 2, '.', '') }}"
                         data-configured-flats="{{ $floor->flats_count }}"
                         data-parking-spaces="{{ $floor->configuration['parking_spaces'] ?? 0 }}"
                         {{ (string) old('floor_id', $selectedFloorId ?? $floorPlan->floor_id) === (string) $floor->id ? 'selected' : '' }}>
@@ -81,8 +82,18 @@
                 ? ($floorPlan->floor->commonAreas->map->toArray()->all() ?? [])
                 : [];
         }
+        $initialFlatArea = collect($initialFlats)
+            ->reject(fn ($flat) => ! empty($flat['_delete']))
+            ->sum(fn ($flat) => (float) ($flat['area'] ?? 0));
+        $initialDetailedCommonArea = collect($initialCommonAreas)
+            ->reject(fn ($area) => ! empty($area['_delete']))
+            ->sum(fn ($area) => (float) ($area['area'] ?? 0));
+        $initialCommonArea = $initialDetailedCommonArea > 0
+            ? $initialDetailedCommonArea
+            : (float) ($floorPlan->floor?->common_area ?? 0);
+        $initialFloorArea = (float) old('floor_area_summary', $floorPlan->floor?->floor_area ?? 0);
 
-        $roomTypes = [
+        $roomNames = [
             'master_bedroom' => 'Master Bedroom',
             'bedroom' => 'Bedroom',
             'living_room' => 'Living Room',
@@ -103,9 +114,9 @@
     <h5 class="mb-3">Floor Summary &amp; Flat Configuration</h5>
     <div class="row mb-3">
         <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Total Flats</small><h5 id="summary-flats">0</h5></div></div>
-        <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Flat Area</small><h5 id="summary-flat-area">0.00</h5></div></div>
-        <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Common Area</small><h5 id="summary-common-area">0.00</h5></div></div>
-        <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Remaining Area</small><h5 id="summary-remaining-area">0.00</h5></div></div>
+        <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Flat Area</small><h5 id="summary-flat-area">{{ number_format($initialFlatArea, 2, '.', '') }}</h5></div></div>
+        <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Common Area</small><h5 id="summary-common-area">{{ number_format($initialCommonArea, 2, '.', '') }}</h5></div></div>
+        <div class="col-md-3"><div class="border rounded p-2"><small class="text-muted">Remaining Area</small><h5 id="summary-remaining-area">{{ number_format($initialFloorArea - $initialFlatArea - $initialCommonArea, 2, '.', '') }}</h5></div></div>
     </div>
     <div class="form-row">
         <div class="form-group col-md-4">
@@ -137,7 +148,10 @@
                 <button type="button" class="btn btn-link p-0 text-left flat-collapse" data-toggle="collapse" data-target="#flat-{{ $flatIndex }}">
                     Flat <span class="flat-title">{{ $flatData['flat_number'] ?? 'New' }}</span>
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-danger remove-flat">Remove</button>
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary copy-previous-flat">Copy Previous Flat</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-flat">Remove</button>
+                </div>
             </div>
             <div id="flat-{{ $flatIndex }}" class="collapse show">
                 <div class="card-body">
@@ -169,14 +183,17 @@
                     </div>
                     <div class="rooms-container">
                     @foreach(($flatData['rooms'] ?? []) as $roomIndex => $room)
-                        @php $roomData = (array) $room; @endphp
-                        <div class="card mb-2 room-card">
+                        @php
+                            $roomData = (array) $room;
+                            $roomCategory = array_search($roomData['name'] ?? '', $roomNames, true);
+                        @endphp
+                        <div class="card mb-2 room-card" data-room-category="{{ $roomCategory ?: '' }}">
                             <input type="hidden" name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][id]" value="{{ $roomData['id'] ?? '' }}">
                             <input type="hidden" name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][_delete]" value="0" class="room-delete">
                             <div class="card-body p-3">
-                                <div class="d-flex justify-content-between"><strong class="room-title">{{ $roomTypes[$roomData['room_type'] ?? ''] ?? 'Room' }}</strong><button type="button" class="btn btn-xs btn-outline-danger remove-room">Remove</button></div>
+                                <div class="d-flex justify-content-between"><strong class="room-title">{{ $roomData['name'] ?? 'Room' }}</strong><button type="button" class="btn btn-xs btn-outline-danger remove-room">Remove</button></div>
                                 <div class="form-row mt-2">
-                                    <div class="form-group col-md-3"><label>Room Name</label><input name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][name]" class="form-control" value="{{ $roomData['name'] ?? '' }}"></div>
+                                    <div class="form-group col-md-3"><label>Room Name</label><input name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][name]" class="form-control room-name" value="{{ $roomData['name'] ?? '' }}"></div>
                                     <div class="form-group col-md-2"><label>Length</label><input name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][length]" type="number" min="0" step="0.01" class="form-control room-length" value="{{ $roomData['length'] ?? '' }}"></div>
                                     <div class="form-group col-md-2"><label>Width</label><input name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][width]" type="number" min="0" step="0.01" class="form-control room-width" value="{{ $roomData['width'] ?? '' }}"></div>
                                     <div class="form-group col-md-2"><label>Area</label><input name="flats[{{ $flatIndex }}][rooms][{{ $roomIndex }}][area]" type="number" min="0" step="0.01" class="form-control room-area" value="{{ $roomData['area'] ?? '' }}"></div>
@@ -244,7 +261,7 @@
     @error('description')<small class="text-danger">{{ $message }}</small>@enderror
 </div>
 
-@if($floorPlan->exists)
+@if($floorPlan->exists && $floorPlan->file_path)
     <div class="form-group">
         <label>Current File</label>
         <p class="mb-1">{{ $floorPlan->original_name }} ({{ $floorPlan->formattedFileSize() }})</p>
@@ -255,10 +272,9 @@
 @endif
 
 <div class="form-group">
-    <label for="file">{{ $floorPlan->exists ? 'Replace File (optional)' : 'Floor Plan File' }}</label>
-    <input id="file" name="file" type="file" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png"
-           {{ $floorPlan->exists ? '' : 'required' }}>
-    <small class="form-text text-muted">PDF, JPG, JPEG, or PNG; maximum 10 MB.</small>
+    <label for="file">{{ $floorPlan->exists && $floorPlan->file_path ? 'Replace File (optional)' : 'Floor Plan File (optional)' }}</label>
+    <input id="file" name="file" type="file" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png">
+    <small class="form-text text-muted">Optional: PDF, JPG, JPEG, or PNG; maximum 10 MB.</small>
     @error('file')<small class="text-danger">{{ $message }}</small>@enderror
 </div>
 
@@ -406,7 +422,8 @@
 @push('scripts')
 <script>
 (function () {
-    const roomLabels = {
+    const floorSelect = document.getElementById('floor_id');
+    const roomNames = {
         master_bedroom: 'Master Bedroom', bedroom: 'Bedroom', living_room: 'Living Room',
         dining_room: 'Dining Room', kitchen: 'Kitchen', bathroom: 'Bathroom',
         common_bathroom: 'Common Bathroom', balcony: 'Balcony', store_room: 'Store Room',
@@ -435,7 +452,7 @@
             <input type="hidden" name="flats[${flatIndex}][_delete]" value="0" class="flat-delete">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <button type="button" class="btn btn-link p-0 text-left flat-collapse" data-toggle="collapse" data-target="#flat-${flatIndex}">Flat <span class="flat-title">${number}</span></button>
-                <button type="button" class="btn btn-sm btn-outline-danger remove-flat">Remove</button>
+                <div><button type="button" class="btn btn-sm btn-outline-secondary copy-previous-flat">Copy Previous Flat</button> <button type="button" class="btn btn-sm btn-outline-danger remove-flat">Remove</button></div>
             </div>
             <div id="flat-${flatIndex}" class="collapse show">
               <div class="card-body">
@@ -477,19 +494,20 @@
         return html;
     }
 
-    function addRoomCard(flatCard) {
+    function addRoomCard(flatCard, roomCategory = '') {
         const rooms = flatCard.querySelector('.rooms-container');
         const flatIndex = flatCard.dataset.flatIndex;
         const roomIndex = rooms.querySelectorAll('.room-card').length;
         const card = document.createElement('div');
         card.className = 'card mb-2 room-card';
+        card.dataset.roomCategory = roomCategory;
         card.innerHTML = `
             <input type="hidden" name="flats[${flatIndex}][rooms][${roomIndex}][id]" value="">
             <input type="hidden" name="flats[${flatIndex}][rooms][${roomIndex}][_delete]" value="0" class="room-delete">
             <div class="card-body p-3">
               <div class="d-flex justify-content-between"><strong class="room-title">Room</strong><button type="button" class="btn btn-xs btn-outline-danger remove-room">Remove</button></div>
               <div class="form-row mt-2">
-                <div class="form-group col-md-3"><label>Room Name</label><input name="flats[${flatIndex}][rooms][${roomIndex}][name]" class="form-control"></div>
+                <div class="form-group col-md-3"><label>Room Name</label><input name="flats[${flatIndex}][rooms][${roomIndex}][name]" class="form-control room-name"></div>
                 <div class="form-group col-md-2"><label>Length</label><input name="flats[${flatIndex}][rooms][${roomIndex}][length]" type="number" min="0" step="0.01" class="form-control room-length"></div>
                 <div class="form-group col-md-2"><label>Width</label><input name="flats[${flatIndex}][rooms][${roomIndex}][width]" type="number" min="0" step="0.01" class="form-control room-width"></div>
                 <div class="form-group col-md-2"><label>Area</label><input name="flats[${flatIndex}][rooms][${roomIndex}][area]" type="number" min="0" step="0.01" class="form-control room-area"></div>
@@ -525,8 +543,8 @@
     function bindRoomEvents(card) {
         card.querySelector('.room-length').addEventListener('input', () => calculateRoomArea(card));
         card.querySelector('.room-width').addEventListener('input', () => calculateRoomArea(card));
-        card.querySelector('.room-type').addEventListener('change', function () {
-            card.querySelector('.room-title').textContent = roomLabels[this.value] || 'Room';
+        card.querySelector('.room-name').addEventListener('input', function () {
+            card.querySelector('.room-title').textContent = this.value || 'Room';
         });
         card.querySelector('.remove-room').addEventListener('click', function () {
             if (!confirm('Remove this room?')) return;
@@ -540,6 +558,92 @@
         const width = parseFloat(card.querySelector('.room-width').value);
         const area = card.querySelector('.room-area');
         if (!isNaN(length) && !isNaN(width) && length >= 0 && width >= 0) area.value = (length * width).toFixed(2);
+    }
+
+    function previousActiveFlat(flatCard) {
+        let previous = flatCard.previousElementSibling;
+        while (previous) {
+            if (
+                previous.classList.contains('flat-card')
+                && previous.style.display !== 'none'
+                && previous.querySelector('.flat-delete')?.value !== '1'
+            ) {
+                return previous;
+            }
+            previous = previous.previousElementSibling;
+        }
+
+        return null;
+    }
+
+    function activeRoomCards(flatCard) {
+        return Array.from(flatCard.querySelectorAll('.room-card')).filter(function (roomCard) {
+            return roomCard.style.display !== 'none' && roomCard.querySelector('.room-delete')?.value !== '1';
+        });
+    }
+
+    function hasFlatDetails(flatCard) {
+        if (activeRoomCards(flatCard).length > 0) return true;
+
+        return Array.from(flatCard.querySelectorAll('input[name], select[name], textarea[name]')).some(function (field) {
+            if (field.closest('.room-card')) return false;
+
+            const match = field.name.match(/^flats\[\d+\]\[([^\]]+)\]$/);
+            if (!match || ['id', '_delete', 'flat_number', 'area_unit'].includes(match[1])) return false;
+            if (match[1] === 'status' && field.value === 'planned') return false;
+            if (match[1].endsWith('_count') && Number(field.value) === 0) return false;
+
+            return field.value.trim() !== '';
+        });
+    }
+
+    function copyPreviousFlat(flatCard) {
+        const previous = previousActiveFlat(flatCard);
+        if (!previous) return;
+
+        if (hasFlatDetails(flatCard) && !confirm('Replace this flat’s details with the previous flat’s details? The flat number will be kept.')) {
+            return;
+        }
+
+        const flatIndex = flatCard.dataset.flatIndex;
+        previous.querySelectorAll('input[name], select[name], textarea[name]').forEach(function (sourceField) {
+            if (sourceField.closest('.room-card')) return;
+
+            const match = sourceField.name.match(/^flats\[\d+\]\[([^\]]+)\]$/);
+            if (!match || ['id', '_delete', 'flat_number'].includes(match[1])) return;
+
+            const targetField = flatCard.querySelector(`[name="flats[${flatIndex}][${match[1]}]"]`);
+            if (targetField) targetField.value = sourceField.value;
+        });
+
+        const targetRooms = flatCard.querySelector('.rooms-container');
+        activeRoomCards(flatCard).forEach(function (roomCard) {
+            const idField = roomCard.querySelector('input[name$="[id]"]');
+            if (idField?.value) {
+                roomCard.querySelector('.room-delete').value = '1';
+                roomCard.style.display = 'none';
+            } else {
+                roomCard.remove();
+            }
+        });
+
+        activeRoomCards(previous).forEach(function (sourceRoom) {
+            const roomCard = sourceRoom.cloneNode(true);
+            const roomIndex = targetRooms.querySelectorAll('.room-card').length;
+            roomCard.style.display = '';
+            roomCard.querySelectorAll('[name]').forEach(function (field) {
+                const match = field.name.match(/^flats\[\d+\]\[rooms\]\[\d+\]\[([^\]]+)\]$/);
+                if (!match) return;
+
+                field.name = `flats[${flatIndex}][rooms][${roomIndex}][${match[1]}]`;
+                if (match[1] === 'id') field.value = '';
+                if (match[1] === '_delete') field.value = '0';
+            });
+            targetRooms.appendChild(roomCard);
+            bindRoomEvents(roomCard);
+        });
+
+        updateSummary();
     }
 
     function bindCommonEvents(card) {
@@ -575,6 +679,7 @@
             card.style.display = 'none';
             updateSummary();
         });
+        card.querySelector('.copy-previous-flat').addEventListener('click', () => copyPreviousFlat(card));
         card.querySelector('.add-room').addEventListener('click', () => addRoomCard(card));
         card.querySelector('.generate-rooms').addEventListener('click', () => generateRooms(card));
         card.querySelectorAll('.room-card').forEach(bindRoomEvents);
@@ -583,34 +688,46 @@
     function generateRooms(flatCard) {
         const existingCounts = {};
         flatCard.querySelectorAll('.room-card').forEach(function (roomCard) {
-            if (roomCard.style.display === 'none') return;
-            const type = roomCard.querySelector('.room-type')?.value;
-            if (type) existingCounts[type] = (existingCounts[type] || 0) + 1;
+            if (roomCard.style.display === 'none' || roomCard.querySelector('.room-delete')?.value === '1') return;
+            const roomName = roomCard.querySelector('.room-name')?.value.trim();
+            const category = roomCard.dataset.roomCategory
+                || Object.keys(roomNames).find(key => roomNames[key] === roomName);
+            if (category) existingCounts[category] = (existingCounts[category] || 0) + 1;
         });
         flatCard.querySelectorAll('.room-quantity').forEach(function (input) {
-            const type = input.dataset.room;
+            const category = input.dataset.room;
             const desired = parseInt(input.value || '0', 10);
-            const existing = existingCounts[type] || 0;
+            const existing = existingCounts[category] || 0;
             for (let i = existing; i < desired; i++) {
-                const roomCard = addRoomCard(flatCard);
-                roomCard.querySelector('.room-type').value = type;
-                roomCard.querySelector('.room-title').textContent = roomLabels[type];
-                roomCard.querySelector('.room-type').dispatchEvent(new Event('change'));
+                const roomCard = addRoomCard(flatCard, category);
+                const roomName = roomNames[category] || 'Room';
+                roomCard.querySelector('.room-name').value = roomName;
+                roomCard.querySelector('.room-title').textContent = roomName;
             }
         });
     }
 
     function updateSummary() {
-        let flatArea = 0, flatCount = 0, commonArea = 0;
+        let flatArea = 0, flatCount = 0, detailedCommonArea = 0;
+        let hasPreviousFlat = false;
         document.querySelectorAll('.flat-card').forEach(function (card) {
-            if (card.style.display === 'none' || card.querySelector('.flat-delete')?.value === '1') return;
+            const active = card.style.display !== 'none' && card.querySelector('.flat-delete')?.value !== '1';
+            const copyButton = card.querySelector('.copy-previous-flat');
+            if (copyButton) copyButton.disabled = !active || !hasPreviousFlat;
+            if (!active) return;
+            hasPreviousFlat = true;
             flatCount++;
             flatArea += parseFloat(card.querySelector('.flat-area')?.value || 0) || 0;
         });
         document.querySelectorAll('.common-area-card').forEach(function (card) {
             if (card.style.display === 'none' || card.querySelector('.common-area-delete')?.value === '1') return;
-            commonArea += parseFloat(card.querySelector('.common-area')?.value || 0) || 0;
+            detailedCommonArea += parseFloat(card.querySelector('.common-area')?.value || 0) || 0;
         });
+        const selectedFloor = floorSelect.options[floorSelect.selectedIndex];
+        const configuredCommonArea = selectedFloor && selectedFloor.value
+            ? parseFloat(selectedFloor.dataset.commonArea || '0') || 0
+            : 0;
+        const commonArea = detailedCommonArea || configuredCommonArea;
         const floorArea = parseFloat(document.getElementById('floor_area_summary')?.value || 0) || 0;
         document.getElementById('summary-flats').textContent = flatCount;
         document.getElementById('summary-flat-area').textContent = flatArea.toFixed(2);

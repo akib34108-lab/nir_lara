@@ -12,7 +12,7 @@ class FloorFlat extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'floor_id', 'flat_number', 'name', 'flat_type', 'area', 'area_unit',
+        'floor_id', 'flat_number', 'name', 'area', 'area_unit',
         'bedroom_count', 'master_bedroom_count', 'bathroom_count', 'balcony_count',
         'kitchen_count', 'living_room_count', 'dining_room_count',
         'description', 'notes', 'status',

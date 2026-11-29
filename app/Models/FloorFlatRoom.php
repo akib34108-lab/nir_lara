@@ -11,7 +11,7 @@ class FloorFlatRoom extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'flat_id', 'name', 'room_type', 'length', 'width', 'area', 'area_unit',
+        'flat_id', 'name','length', 'width', 'area', 'area_unit',
         'floor_level', 'attached_bathroom', 'door_count', 'window_count',
         'flooring_type', 'ceiling_type', 'wall_finish', 'ac_provision',
         'electrical_provision', 'plumbing_provision', 'ventilation_details',

@@ -89,6 +89,8 @@ class RolePermissionSeeder extends Seeder
 
             'floor-plans' => ['list', 'create', 'view', 'edit', 'delete'],
 
+            'externalproperty' => ['view', 'create', 'edit', 'delete'],
+
             'roles' => ['list', 'create', 'edit', 'delete'],
 
             'permissions' => ['list', 'create', 'edit', 'delete'],

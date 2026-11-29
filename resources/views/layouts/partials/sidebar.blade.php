@@ -86,8 +86,8 @@
             @can('amenities-list')
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('amenities.*') ? 'active' : '' }}" href="{{ route('amenities.index') }}">Amenities &amp; Facilities</a></li>
             @endcan
-            @can('floor-plans-list')
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('floor-plans.*') ? 'active' : '' }}" href="{{ route('floor-plans.index') }}">Floor Plans</a></li>
+            @can('externalproperty-view')
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('external-properties.*') ? 'active' : '' }}" href="{{ route('external-properties.index') }}">External Property</a></li>
             @endcan
           </ul>
         </div>

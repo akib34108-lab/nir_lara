@@ -62,6 +62,15 @@ class FloorPlanManagementTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline');
 
+        $this->actingAs($user)
+            ->get(route('floor-plans.show', $plan))
+            ->assertOk()
+            ->assertSee('Floor Plan Information')
+            ->assertSee('Site &amp; Building')
+            ->assertSee('Floor Details')
+            ->assertSee('Architectural drawing.')
+            ->assertSee(route('floor-plans.preview', $plan), false);
+
         $download = $this->actingAs($user)->get(route('floor-plans.download', $plan));
         $download->assertOk()->assertHeader('Content-Disposition');
         $this->assertStringContainsString('Ground Floor.pdf', $download->headers->get('Content-Disposition'));
@@ -85,6 +94,179 @@ class FloorPlanManagementTest extends TestCase
             ->get(route('floors.show', $floor))
             ->assertOk()
             ->assertSee('Ground Floor Layout');
+    }
+
+    public function test_floor_plan_can_be_created_and_managed_without_a_file(): void
+    {
+        Storage::fake('local');
+        $user = $this->createUserWithRole('Super Admin');
+        $building = $this->createBuilding('BLD-FP-NO-FILE');
+        $floor = (new Floor)->forceFill([
+            'building_id' => $building->id,
+            'name' => 'Ground Floor',
+            'floor_number' => 0,
+            'floor_type' => 'ground',
+            'floor_area_unit' => 'sqft',
+            'status' => 'active',
+            'floor_area' => 150,
+        ]);
+        $floor->save();
+
+        $this->actingAs($user)
+            ->get(route('floor-plans.create', ['building_id' => $building->id, 'floor_id' => $floor->id]))
+            ->assertOk()
+            ->assertSee('Floor Plan File (optional)')
+            ->assertDontSee('name="title"', false)
+            ->assertDontSee('name="file" type="file" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png" required', false);
+
+        $this->actingAs($user)->post(route('floor-plans.store'), [
+            'building_id' => $building->id,
+            'floor_id' => $floor->id,
+        ])->assertRedirect(route('floors.show', $floor));
+
+        $plan = FloorPlan::query()->where('floor_id', $floor->id)->firstOrFail();
+        $this->assertSame($floor->name, $plan->title);
+        $this->assertNull($plan->file_path);
+        $this->assertNull($plan->original_name);
+        $this->assertNull($plan->mime_type);
+        $this->assertNull($plan->file_size);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        FloorFlat::create(['floor_id' => $floor->id, 'flat_number' => 'A-1']);
+        FloorFlat::create(['floor_id' => $floor->id, 'flat_number' => 'A-2']);
+
+        $this->actingAs($user)
+            ->get(route('floor-plans.index'))
+            ->assertOk()
+            ->assertSee('Ground')
+            ->assertSee('Active')
+            ->assertSee('Total Flat')
+            ->assertSee('>2</td>', false);
+
+        $this->actingAs($user)
+            ->get(route('floors.show', $floor))
+            ->assertOk()
+            ->assertSee('>2</td>', false);
+
+        $this->actingAs($user)
+            ->get(route('buildings.show', $building))
+            ->assertOk()
+            ->assertSee('>2</td>', false);
+
+        $this->actingAs($user)
+            ->get(route('floor-plans.show', $plan))
+            ->assertOk()
+            ->assertSee('Ground Floor')
+            ->assertSee('150.00 sqft')
+            ->assertSee('No File Uploaded');
+
+        $this->actingAs($user)->get(route('floor-plans.preview', $plan))->assertNotFound();
+        $this->actingAs($user)->get(route('floor-plans.download', $plan))->assertNotFound();
+
+        $this->actingAs($user)->put(route('floor-plans.update', $plan), [
+            'title' => 'Updated Plan Without File',
+            'building_id' => $building->id,
+            'floor_id' => $floor->id,
+        ])->assertRedirect(route('floors.show', $floor));
+
+        $this->actingAs($user)->delete(route('floor-plans.destroy', $plan))
+            ->assertRedirect(route('floor-plans.index'));
+        $this->assertSoftDeleted('floor_plans', ['id' => $plan->id]);
+    }
+
+    public function test_floor_plan_show_displays_uploaded_file_and_full_floor_details(): void
+    {
+        Storage::fake('local');
+        $user = $this->createUserWithRole('Super Admin');
+        $building = $this->createBuilding('BLD-FP-SHOW');
+        $floor = (new Floor)->forceFill([
+            'building_id' => $building->id,
+            'name' => 'Show Test Floor',
+            'floor_number' => 2,
+            'floor_type' => 'residential',
+            'floor_area' => 150,
+            'floor_area_unit' => 'sqft',
+            'common_area' => 20,
+            'status' => 'active',
+            'description' => 'Floor details for the show page.',
+            'notes' => 'Keep these floor notes.',
+        ]);
+        $floor->save();
+        $filePath = 'property/floor-plans/'.$building->id.'/show-test.pdf';
+        Storage::disk('local')->put($filePath, "%PDF-1.4\nFloor plan");
+        $plan = FloorPlan::create([
+            'building_id' => $building->id,
+            'floor_id' => $floor->id,
+            'title' => 'Show Page Plan',
+            'description' => 'Show page plan description.',
+            'file_path' => $filePath,
+            'original_name' => 'show-test.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 1024,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('floor-plans.show', $plan))
+            ->assertOk()
+            ->assertSee('Show Page Plan')
+            ->assertSee('Show page plan description.')
+            ->assertSee('Floor Plan Preview')
+            ->assertSee('Show Test Floor')
+            ->assertSee('Floor details for the show page.')
+            ->assertSee('Keep these floor notes.')
+            ->assertSee('150.00 sqft')
+            ->assertSee(route('floor-plans.preview', $plan), false);
+
+        $this->actingAs($user)
+            ->get(route('floor-plans.index'))
+            ->assertOk()
+            ->assertSee(route('floor-plans.show', $plan), false);
+    }
+
+    public function test_floor_plan_with_room_details_can_be_saved_without_a_file(): void
+    {
+        Storage::fake('local');
+        $user = $this->createUserWithRole('Super Admin');
+        $building = $this->createBuilding('BLD-FP-NO-FILE-ROOM');
+        $floor = (new Floor)->forceFill([
+            'building_id' => $building->id,
+            'name' => 'Ground Floor',
+            'floor_number' => 0,
+            'floor_type' => 'ground',
+            'floor_area_unit' => 'sqft',
+            'status' => 'active',
+        ]);
+        $floor->save();
+
+        $this->actingAs($user)->post(route('floor-plans.store'), [
+            'building_id' => $building->id,
+            'floor_id' => $floor->id,
+            'flats' => [
+                [
+                    'flat_number' => 'A-101',
+                    'area' => 100,
+                    'area_unit' => 'sqft',
+                    'rooms' => [
+                        [
+                            'name' => 'Bedroom',
+                            'length' => 10,
+                            'width' => 10,
+                            'area_unit' => 'sqft',
+                            'door_count' => 1,
+                            'window_count' => 1,
+                        ],
+                    ],
+                ],
+            ],
+        ])->assertRedirect(route('floors.show', $floor));
+
+        $flat = FloorFlat::query()->where('floor_id', $floor->id)->firstOrFail();
+        $this->assertDatabaseHas('floor_flat_rooms', [
+            'flat_id' => $flat->id,
+            'name' => 'Bedroom',
+            'area' => 100,
+        ]);
+        $this->assertNull(FloorPlan::query()->where('floor_id', $floor->id)->firstOrFail()->file_path);
     }
 
     public function test_upload_rejects_mismatched_floors_disallowed_mime_types_and_files_over_ten_mb(): void
@@ -253,7 +435,15 @@ class FloorPlanManagementTest extends TestCase
         Storage::fake('local');
         $user = $this->createUserWithRole('Super Admin');
         $building = $this->createBuilding('BLD-FP-CONFIG');
-        $floor = $this->createFloor($building);
+        $floor = (new Floor)->forceFill([
+            'building_id' => $building->id,
+            'name' => 'Ground Floor',
+            'floor_number' => 0,
+            'floor_type' => 'ground',
+            'floor_area_unit' => 'sqft',
+            'status' => 'active',
+        ]);
+        $floor->save();
 
         $this->actingAs($user)->post(route('floor-plans.store'), [
             'title' => 'Configured Ground Floor',
@@ -265,7 +455,6 @@ class FloorPlanManagementTest extends TestCase
                 [
                     'flat_number' => 'A-101',
                     'name' => 'Corner Flat',
-                    'flat_type' => '3BHK',
                     'area' => 100,
                     'area_unit' => 'sqft',
                     'bedroom_count' => 2,
@@ -279,7 +468,6 @@ class FloorPlanManagementTest extends TestCase
                     'rooms' => [
                         [
                             'name' => 'Master Bedroom',
-                            'room_type' => 'master_bedroom',
                             'length' => 12,
                             'width' => 10,
                             'area_unit' => 'sqft',
@@ -305,7 +493,7 @@ class FloorPlanManagementTest extends TestCase
         $flat = FloorFlat::query()->where('floor_id', $floor->id)->where('flat_number', 'A-101')->firstOrFail();
         $this->assertDatabaseHas('floor_flat_rooms', [
             'flat_id' => $flat->id,
-            'room_type' => 'master_bedroom',
+            'name' => 'Master Bedroom',
             'area' => 120,
         ]);
         $this->assertDatabaseHas('floor_common_areas', [
@@ -333,7 +521,6 @@ class FloorPlanManagementTest extends TestCase
                     'rooms' => [
                         [
                             'name' => 'Living Room',
-                            'room_type' => 'living_room',
                             'length' => 15,
                             'width' => 10,
                             'area_unit' => 'sqft',
@@ -386,6 +573,51 @@ class FloorPlanManagementTest extends TestCase
             ->assertSee('data-total-flats="8"', false)
             ->assertSee('data-parking-spaces="3"', false)
             ->assertSee('Basement One');
+    }
+
+    public function test_floor_management_common_area_is_prefilled_and_preserved_without_detail_rows(): void
+    {
+        Storage::fake('local');
+        $user = $this->createUserWithRole('Super Admin');
+        $building = $this->createBuilding('BLD-FP-COMMON');
+        $floor = (new Floor)->forceFill([
+            'building_id' => $building->id,
+            'name' => 'Ground Floor',
+            'floor_number' => 0,
+            'floor_type' => 'ground',
+            'floor_area_unit' => 'sqft',
+            'status' => 'active',
+            'floor_area' => 150,
+            'common_area' => 50,
+        ]);
+        $floor->save();
+
+        $this->actingAs($user)
+            ->get(route('floor-plans.create', ['building_id' => $building->id, 'floor_id' => $floor->id]))
+            ->assertOk()
+            ->assertSee('data-common-area="50.00"', false)
+            ->assertSee('<h5 id="summary-common-area">50.00</h5>', false)
+            ->assertSee('<h5 id="summary-remaining-area">100.00</h5>', false);
+
+        $this->actingAs($user)->post(route('floor-plans.store'), [
+            'title' => 'Common Area Floor Plan',
+            'building_id' => $building->id,
+            'floor_id' => $floor->id,
+            'floor_area_summary' => 150,
+            'file' => UploadedFile::fake()->createWithContent('common-area.pdf', "%PDF-1.4\nFloor plan"),
+            'flats' => [
+                [
+                    'flat_number' => 'A-101',
+                    'area' => 100,
+                    'area_unit' => 'sqft',
+                ],
+            ],
+        ])->assertRedirect(route('floors.show', $floor));
+
+        $this->assertDatabaseHas('floors', [
+            'id' => $floor->id,
+            'common_area' => 50,
+        ]);
     }
 
     public function test_building_flat_and_basement_parking_limits_are_enforced(): void

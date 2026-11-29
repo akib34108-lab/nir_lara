@@ -66,7 +66,13 @@ class BuildingController extends Controller
 
     public function show(Building $building): View
     {
-        $building->load(['site', 'floors', 'amenities', 'floorPlans.floor', 'floorPlans.building.site']);
+        $building->load([
+            'site',
+            'floors',
+            'amenities',
+            'floorPlans.floor' => fn ($query) => $query->withCount('flats'),
+            'floorPlans.building.site',
+        ]);
         $assignableAmenities = Amenity::query()
             ->where('status', 'active')
             ->whereDoesntHave('buildings', fn ($query) => $query->whereKey($building->getKey()))

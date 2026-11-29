@@ -145,7 +145,6 @@
                                 <div class="card-body">
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <p class="mb-1"><strong>Type:</strong> {{ $flat->flat_type ?: 'N/A' }}</p>
                                             <p class="mb-1"><strong>Status:</strong> {{ $flat->status }}</p>
                                             <p class="mb-0"><strong>Description:</strong> {{ $flat->description ?: 'N/A' }}</p>
                                         </div>
@@ -158,12 +157,11 @@
                                     @if($flat->rooms->isNotEmpty())
                                         <div class="table-responsive mt-3">
                                             <table class="table table-sm table-bordered">
-                                                <thead><tr><th>Room</th><th>Type</th><th>Dimensions</th><th>Area</th><th>Features</th></tr></thead>
+                                                <thead><tr><th>Room</th><th>Dimensions</th><th>Area</th><th>Features</th></tr></thead>
                                                 <tbody>
                                                 @foreach($flat->rooms as $room)
                                                     <tr>
                                                         <td>{{ $room->name ?: 'Room' }}</td>
-                                                        <td>{{ str_replace('_', ' ', ucfirst($room->room_type)) }}</td>
                                                         <td>{{ $room->length && $room->width ? $room->length.' x '.$room->width : 'N/A' }}</td>
                                                         <td>{{ $room->area !== null ? number_format((float) $room->area, 2).' '.$room->area_unit : 'N/A' }}</td>
                                                         <td>Attached Bath: {{ $room->attached_bathroom ? 'Yes' : 'No' }}; Doors: {{ $room->door_count }}; Windows: {{ $room->window_count }}</td>

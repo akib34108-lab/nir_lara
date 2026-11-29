@@ -7,6 +7,7 @@ use App\Http\Controllers\BuildingAmenityController;
 use App\Http\Controllers\FloorController;
 use App\Http\Controllers\AmenityController;
 use App\Http\Controllers\FloorPlanController;
+use App\Http\Controllers\ExternalPropertyController;
 use App\Http\Controllers\GoodsReceivedNoteController;
 use App\Http\Controllers\MaterialCategoryController;
 use App\Http\Controllers\MaterialConsumptionController;
@@ -120,6 +121,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('floor-plans', [FloorPlanController::class, 'store'])
         ->middleware('permission:floor-plans-create')
         ->name('floor-plans.store');
+    Route::get('floor-plans/{floorPlan}', [FloorPlanController::class, 'show'])
+        ->middleware('permission:floor-plans-view')
+        ->name('floor-plans.show');
     Route::get('floor-plans/{floorPlan}/preview', [FloorPlanController::class, 'preview'])
         ->middleware('permission:floor-plans-view')
         ->name('floor-plans.preview');
@@ -135,6 +139,13 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('floor-plans/{floorPlan}', [FloorPlanController::class, 'destroy'])
         ->middleware('permission:floor-plans-delete')
         ->name('floor-plans.destroy');
+
+    Route::resource('external-properties', ExternalPropertyController::class)
+    ->middlewareFor('index', 'permission:externalproperty-view')
+    ->middlewareFor(['create', 'store'], 'permission:externalproperty-create')
+    ->middlewareFor('show', 'permission:externalproperty-view')
+    ->middlewareFor(['edit', 'update'], 'permission:externalproperty-edit')
+    ->middlewareFor('destroy', 'permission:externalproperty-delete');
 
     Route::resource('clients', ClientController::class)
         ->middlewareFor('index', 'permission:clients-list')

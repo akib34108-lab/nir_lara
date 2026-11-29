@@ -47,7 +47,6 @@ class Floor extends Model
         'building_id',
         'name',
         'floor_number',
-        'floor_type',
         'floor_area',
         'floor_area_unit',
         'common_area',

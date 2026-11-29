@@ -5,8 +5,9 @@
                 <th>Title</th>
                 <th>Building</th>
                 <th>Floor</th>
-                <th>File Type</th>
-                <th>Size</th>
+                <th>Floor Type</th>
+                <th>Total Flat</th>
+                <th>Status</th>
                 <th>Uploaded</th>
                 <th>Actions</th>
             </tr>
@@ -29,8 +30,17 @@
                             N/A
                         @endif
                     </td>
-                    <td><i class="{{ $floorPlan->fileTypeIcon() }} mr-1"></i>{{ $floorPlan->fileTypeLabel() }}</td>
-                    <td>{{ $floorPlan->formattedFileSize() }}</td>
+                    <td>{{ $floorPlan->floor?->floorTypeLabel() ?: 'N/A' }}</td>
+                    <td>{{ $floorPlan->floor?->flats_count ?? 'N/A' }}</td>
+                    <td>
+                        @if($floorPlan->floor)
+                            <span class="badge badge-{{ $floorPlan->floor->statusBadgeColor() }}">
+                                {{ $floorPlan->floor->statusLabel() }}
+                            </span>
+                        @else
+                            N/A
+                        @endif
+                    </td>
                     <td>{{ $floorPlan->created_at?->format('d M Y, h:i A') ?? 'N/A' }}</td>
                     <td>
                         <div class="dropdown">
@@ -41,12 +51,17 @@
                             </button>
                             <div class="dropdown-menu dropdown-menu-right">
                                 @can('floor-plans-view')
-                                    <a class="dropdown-item" href="{{ route('floor-plans.preview', $floorPlan) }}" target="_blank" rel="noopener noreferrer">
-                                        <i class="ti-eye mr-2"></i> Preview
+                                    <a class="dropdown-item" href="{{ route('floor-plans.show', $floorPlan) }}">
+                                        <i class="ti-info-alt mr-2"></i> Show Details
                                     </a>
-                                    <a class="dropdown-item" href="{{ route('floor-plans.download', $floorPlan) }}">
-                                        <i class="ti-download mr-2"></i> Download
-                                    </a>
+                                    @if($floorPlan->file_path)
+                                        <a class="dropdown-item" href="{{ route('floor-plans.preview', $floorPlan) }}" target="_blank" rel="noopener noreferrer">
+                                            <i class="ti-eye mr-2"></i> Preview
+                                        </a>
+                                        <a class="dropdown-item" href="{{ route('floor-plans.download', $floorPlan) }}">
+                                            <i class="ti-download mr-2"></i> Download
+                                        </a>
+                                    @endif
                                 @endcan
                                 @can('floor-plans-edit')
                                     <a class="dropdown-item" href="{{ route('floor-plans.edit', $floorPlan) }}">
@@ -64,7 +79,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-center">No floor plans found.</td></tr>
+                <tr><td colspan="8" class="text-center">No floor plans found.</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -80,7 +95,7 @@
                         <h5 class="modal-title" id="deleteFloorPlanModalLabel{{ $floorPlan->id }}">Delete Floor Plan</h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                     </div>
-                    <div class="modal-body">Delete <strong>{{ $floorPlan->title }}</strong> and its stored file?</div>
+                    <div class="modal-body">Delete <strong>{{ $floorPlan->title }}</strong> and any stored file?</div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
                         <form action="{{ route('floor-plans.destroy', $floorPlan) }}" method="POST">

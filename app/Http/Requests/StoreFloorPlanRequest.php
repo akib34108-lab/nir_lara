@@ -15,7 +15,7 @@ class StoreFloorPlanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'floor_area_summary' => ['nullable', 'numeric', 'min:0'],
             'parking_spaces' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -32,7 +32,7 @@ class StoreFloorPlanRequest extends FormRequest
                     ->whereNull('deleted_at')),
             ],
             'file' => [
-                'required',
+                'nullable',
                 'file',
                 'mimes:pdf,jpg,jpeg,png',
                 'mimetypes:application/pdf,image/jpeg,image/png',
@@ -54,7 +54,6 @@ class StoreFloorPlanRequest extends FormRequest
                 },
             ],
             'flats.*.name' => ['nullable', 'string', 'max:255'],
-            'flats.*.flat_type' => ['nullable', 'string', 'max:32'],
             'flats.*.area' => ['nullable', 'numeric', 'min:0'],
             'flats.*.area_unit' => ['required', 'string', 'in:sqft,sqm'],
             'flats.*.bedroom_count' => ['nullable', 'integer', 'min:0', 'max:100'],
@@ -71,7 +70,6 @@ class StoreFloorPlanRequest extends FormRequest
             'flats.*.rooms.*.id' => ['nullable', 'integer'],
             'flats.*.rooms.*._delete' => ['nullable', 'boolean'],
             'flats.*.rooms.*.name' => ['nullable', 'string', 'max:255'],
-            'flats.*.rooms.*.room_type' => ['required', 'string', 'max:32'],
             'flats.*.rooms.*.length' => ['nullable', 'numeric', 'min:0'],
             'flats.*.rooms.*.width' => ['nullable', 'numeric', 'min:0'],
             'flats.*.rooms.*.area' => ['nullable', 'numeric', 'min:0'],

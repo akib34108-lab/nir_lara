@@ -53,11 +53,19 @@ class FloorPlan extends Model
 
     public function fileTypeLabel(): string
     {
+        if ($this->mime_type === null) {
+            return 'No file';
+        }
+
         return $this->mime_type === 'application/pdf' ? 'PDF' : 'Image';
     }
 
     public function formattedFileSize(): string
     {
+        if ($this->file_size === null) {
+            return '—';
+        }
+
         if ($this->file_size >= 1024 * 1024) {
             return number_format($this->file_size / (1024 * 1024), 2).' MB';
         }

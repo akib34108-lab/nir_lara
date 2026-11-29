@@ -38,7 +38,9 @@ class FloorPlanController extends Controller
             ->with([
                 'building:id,site_id,name,code',
                 'building.site:id,project_name,project_code',
-                'floor:id,building_id,name,floor_number',
+                'floor' => fn ($query) => $query
+                    ->select('id', 'building_id', 'name', 'floor_number', 'floor_type', 'status')
+                    ->withCount('flats'),
             ])
             ->when(isset($filters['search']), fn ($query) => $query->where('title', 'like', '%'.$filters['search'].'%'))
             ->when(isset($filters['site_id']), function ($query) use ($filters) {
@@ -111,11 +113,13 @@ class FloorPlanController extends Controller
         $parkingSpaces = $attributes['parking_spaces'] ?? null;
         unset($attributes['flats'], $attributes['common_areas'], $attributes['floor_area_summary'], $attributes['parking_spaces']);
 
-        if (! $upload instanceof UploadedFile) {
-            throw new RuntimeException('A floor plan file is required.');
+        if (! isset($attributes['title']) || trim($attributes['title']) === '') {
+            $attributes['title'] = Floor::query()->findOrFail((int) $attributes['floor_id'])->name;
         }
 
-        $storedFile = $this->storeFile($upload, (int) $attributes['building_id']);
+        $storedFile = $upload instanceof UploadedFile
+            ? $this->storeFile($upload, (int) $attributes['building_id'])
+            : [];
 
         try {
             $floorPlan = DB::transaction(function () use ($attributes, $storedFile, $flatData, $commonAreaData, $floorAreaSummary, $parkingSpaces) {
@@ -125,13 +129,27 @@ class FloorPlanController extends Controller
                 return $plan;
             });
         } catch (Throwable $exception) {
-            $this->removeStoredFileOrFail($storedFile['file_path']);
+            if (isset($storedFile['file_path'])) {
+                $this->removeStoredFileOrFail($storedFile['file_path']);
+            }
             throw $exception;
         }
 
         return redirect()
             ->route('floors.show', $floorPlan->floor_id)
             ->with('success', 'Floor plan uploaded successfully.');
+    }
+
+    public function show(FloorPlan $floorPlan): View
+    {
+        $floorPlan->load([
+            'building.site',
+            'floor.building.site',
+            'floor.flats.rooms',
+            'floor.commonAreas',
+        ]);
+
+        return view('floor-plans.show', compact('floorPlan'));
     }
 
     public function edit(Request $request, FloorPlan $floorPlan): View
@@ -178,6 +196,12 @@ class FloorPlanController extends Controller
         $parkingSpaces = $attributes['parking_spaces'] ?? null;
         unset($attributes['flats'], $attributes['common_areas'], $attributes['floor_area_summary'], $attributes['parking_spaces']);
 
+        if (! isset($attributes['title']) || trim($attributes['title']) === '') {
+            $attributes['title'] = (int) $attributes['floor_id'] === (int) $floorPlan->floor_id
+                ? $floorPlan->title
+                : Floor::query()->findOrFail((int) $attributes['floor_id'])->name;
+        }
+
         if ($upload !== null && ! $upload instanceof UploadedFile) {
             throw new RuntimeException('The replacement floor plan file is invalid.');
         }
@@ -187,7 +211,7 @@ class FloorPlanController extends Controller
             $relocatedPath = null;
             $disk = Storage::disk(FloorPlan::STORAGE_DISK);
 
-            if ((int) $attributes['building_id'] !== (int) $floorPlan->building_id) {
+            if ((int) $attributes['building_id'] !== (int) $floorPlan->building_id && $oldPath) {
                 if (! $this->isManagedPath($oldPath)) {
                     throw new RuntimeException('The existing floor plan file path is invalid.');
                 }
@@ -298,7 +322,7 @@ class FloorPlanController extends Controller
         $floors = Floor::query()
             ->with('building:id,name,code')
             ->withCount('flats')
-            ->select('id', 'building_id', 'name', 'floor_number', 'floor_type', 'floor_area', 'floor_area_unit', 'configuration')
+            ->select('id', 'building_id', 'name', 'floor_number', 'floor_type', 'floor_area', 'floor_area_unit', 'common_area', 'configuration')
             ->orderBy('floor_number')
             ->get();
         $buildings = Building::query()
@@ -512,12 +536,16 @@ class FloorPlanController extends Controller
             $floor->configuration = $configuration;
         }
 
-        $floorUpdates = [
-            'common_area' => $floor->commonAreas()->sum('area') ?: null,
-        ];
+        $detailedCommonArea = (float) $floor->commonAreas()->sum('area');
+        $totalCommonArea = $detailedCommonArea > 0
+            ? $detailedCommonArea
+            : (float) ($floor->common_area ?? 0);
+        $floorUpdates = [];
+        if ($detailedCommonArea > 0) {
+            $floorUpdates['common_area'] = $detailedCommonArea;
+        }
         if ($floorAreaSummary !== null && $floorAreaSummary !== '') {
             $totalFlatArea = (float) $floor->flats()->sum('area');
-            $totalCommonArea = (float) $floor->commonAreas()->sum('area');
             if (abs((float) $floorAreaSummary - $totalFlatArea - $totalCommonArea) > 0.01) {
                 throw ValidationException::withMessages([
                     'floor_area_summary' => 'Total floor area must equal total flat area plus total common area.',
@@ -589,13 +617,15 @@ class FloorPlanController extends Controller
 
     private function existingFilePath(FloorPlan $floorPlan): string
     {
+        $filePath = $floorPlan->file_path;
+        abort_unless(is_string($filePath) && $filePath !== '', 404);
         abort_unless(in_array($floorPlan->mime_type, FloorPlan::ALLOWED_MIME_TYPES, true), 404);
-        abort_unless($this->isManagedPath($floorPlan->file_path), 404);
+        abort_unless($this->isManagedPath($filePath), 404);
 
         $disk = Storage::disk(FloorPlan::STORAGE_DISK);
-        abort_unless($disk->exists($floorPlan->file_path), 404);
+        abort_unless($disk->exists($filePath), 404);
 
-        return $disk->path($floorPlan->file_path);
+        return $disk->path($filePath);
     }
 
     private function isManagedPath(string $path): bool
@@ -609,8 +639,12 @@ class FloorPlanController extends Controller
             && ! in_array('..', $segments, true);
     }
 
-    private function removeStoredFile(string $path): bool
+    private function removeStoredFile(?string $path): bool
     {
+        if ($path === null || $path === '') {
+            return true;
+        }
+
         if (! $this->isManagedPath($path)) {
             return false;
         }
