@@ -104,23 +104,33 @@
                                    value="{{ old('area', $externalProperty->area) }}" min="0" step="0.01" required>
                             @error('area')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-8">
                             <label for="area_unit">Area Unit</label>
                             <input id="area_unit" type="text" name="area_unit" class="form-control"
                                    value="{{ old('area_unit', $externalProperty->area_unit) }}" maxlength="30" required>
                             @error('area_unit')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
-                        <div class="col-md-2">
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-4">
                             <label for="length">Length</label>
                             <input id="length" type="number" name="length" class="form-control"
                                    value="{{ old('length', $externalProperty->length) }}" min="0" step="0.01">
                             @error('length')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-4">
                             <label for="width">Width</label>
                             <input id="width" type="number" name="width" class="form-control"
                                    value="{{ old('width', $externalProperty->width) }}" min="0" step="0.01">
                             @error('width')<small class="text-danger">{{ $message }}</small>@enderror
+                        </div>
+                        <div class="col-md-4">
+                            <label for="dimension_unit">Length / Width Unit</label>
+                            <select id="dimension_unit" name="dimension_unit" class="form-control" required>
+                                <option value="ft" {{ old('dimension_unit', $externalProperty->dimension_unit ?? 'ft') === 'ft' ? 'selected' : '' }}>Feet (ft)</option>
+                                <option value="m" {{ old('dimension_unit', $externalProperty->dimension_unit ?? 'ft') === 'm' ? 'selected' : '' }}>Meters (m)</option>
+                            </select>
+                            @error('dimension_unit')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                     </div>
                     <div class="form-group">
@@ -158,15 +168,15 @@
                     <hr>
                     <div class="form-group row">
                         <div class="col-md-6">
-                            <label for="document_title">Document Title</label>
+                            <label for="document_title">Document Title (Optional)</label>
                             <input id="document_title" type="text" name="document_title" class="form-control"
-                                   value="{{ old('document_title', $externalProperty->document_title) }}" maxlength="255" required>
+                                   value="{{ old('document_title', $externalProperty->document_title) }}" maxlength="255">
                             @error('document_title')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                         <div class="col-md-6">
-                            <label for="document_type">Document Type</label>
+                            <label for="document_type">Document Type (Optional)</label>
                             <input id="document_type" type="text" name="document_type" class="form-control"
-                                   value="{{ old('document_type', $externalProperty->document_type) }}" maxlength="50" required>
+                                   value="{{ old('document_type', $externalProperty->document_type) }}" maxlength="50">
                             @error('document_type')<small class="text-danger">{{ $message }}</small>@enderror
                         </div>
                     </div>
@@ -196,7 +206,7 @@
             </div>
         </div>
     </div>
-</div>
+
 <script>
     (() => {
         const container = document.getElementById('property-details');

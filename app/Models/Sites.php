@@ -15,6 +15,11 @@ class Sites extends Model
         return $this->hasMany(Building::class, 'site_id');
     }
 
+    public function externalProperties(): HasMany
+    {
+        return $this->hasMany(ExternalProperty::class, 'site_id');
+    }
+
     protected $fillable = [
         // Basic Information
         'project_code',

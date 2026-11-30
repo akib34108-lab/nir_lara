@@ -110,6 +110,11 @@ class ExternalPropertyController extends Controller
                 'min:0',
                 'max:99999999.99',
             ],
+            'properties.*.dimension_unit' => [
+                'required',
+                'string',
+                'in:ft,m',
+            ],
             'properties.*.location' => [
                 'nullable',
                 'string',
@@ -138,17 +143,17 @@ class ExternalPropertyController extends Controller
                 'string',
             ],
             'properties.*.document_title' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
             ],
             'properties.*.document_type' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
             ],
             'properties.*.document' => [
-                'required',
+                'nullable',
                 'file',
                 'mimes:jpg,jpeg,png,pdf,doc,docx',
                 'max:5120',
@@ -169,9 +174,12 @@ class ExternalPropertyController extends Controller
         try {
             DB::transaction(function () use ($request, $validated, &$storedPaths) {
                 foreach ($validated['properties'] as $index => $propertyData) {
-                    $filePath = $request->file("properties.$index.document")
-                        ->store('external-properties', 'public');
-                    $storedPaths[] = $filePath;
+                    $filePath = null;
+                    if ($request->hasFile("properties.$index.document")) {
+                        $filePath = $request->file("properties.$index.document")
+                            ->store('external-properties', 'public');
+                        $storedPaths[] = $filePath;
+                    }
 
                     $externalProperty = ExternalProperty::create([
                         'site_id' => $validated['site_id'],
@@ -182,11 +190,12 @@ class ExternalPropertyController extends Controller
                         'area_unit' => $propertyData['area_unit'],
                         'length' => $propertyData['length'] ?? null,
                         'width' => $propertyData['width'] ?? null,
+                        'dimension_unit' => $propertyData['dimension_unit'],
                         'location' => $propertyData['location'] ?? null,
                         'status' => $propertyData['status'],
                         'description' => $propertyData['description'] ?? null,
-                        'document_title' => $propertyData['document_title'],
-                        'document_type' => $propertyData['document_type'],
+                        'document_title' => $propertyData['document_title'] ?? null,
+                        'document_type' => $propertyData['document_type'] ?? null,
                         'file_path' => $filePath,
                         'created_by' => auth()->id(),
                         'updated_by' => auth()->id(),
@@ -309,6 +318,12 @@ class ExternalPropertyController extends Controller
                 'max:99999999.99',
             ],
 
+            'dimension_unit' => [
+                'required',
+                'string',
+                'in:ft,m',
+            ],
+
             'location' => [
                 'nullable',
                 'string',
@@ -344,13 +359,13 @@ class ExternalPropertyController extends Controller
             ],
 
             'document_title' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
             ],
 
             'document_type' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
             ],
@@ -380,11 +395,12 @@ class ExternalPropertyController extends Controller
                 'area_unit' => $validated['area_unit'],
                 'length' => $validated['length'] ?? null,
                 'width' => $validated['width'] ?? null,
+                'dimension_unit' => $validated['dimension_unit'],
                 'location' => $validated['location'] ?? null,
                 'status' => $validated['status'],
                 'description' => $validated['description'] ?? null,
-                'document_title' => $validated['document_title'],
-                'document_type' => $validated['document_type'],
+                'document_title' => $validated['document_title'] ?? null,
+                'document_type' => $validated['document_type'] ?? null,
                 'updated_by' => auth()->id(),
             ];
 

@@ -99,6 +99,11 @@ class SitesController extends Controller
      */
     public function show(Sites $site)
     {
+        $site->load([
+            'buildings.floors',
+            'externalProperties.details',
+        ]);
+
         return view('sites.show', compact('site'));
     }
 

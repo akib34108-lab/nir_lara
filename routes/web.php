@@ -8,6 +8,8 @@ use App\Http\Controllers\FloorController;
 use App\Http\Controllers\AmenityController;
 use App\Http\Controllers\FloorPlanController;
 use App\Http\Controllers\ExternalPropertyController;
+use App\Http\Controllers\ShareHoldersController;
+use App\Http\Controllers\InvestmentAgreementController;
 use App\Http\Controllers\GoodsReceivedNoteController;
 use App\Http\Controllers\MaterialCategoryController;
 use App\Http\Controllers\MaterialConsumptionController;
@@ -146,6 +148,20 @@ Route::middleware(['auth'])->group(function () {
     ->middlewareFor('show', 'permission:externalproperty-view')
     ->middlewareFor(['edit', 'update'], 'permission:externalproperty-edit')
     ->middlewareFor('destroy', 'permission:externalproperty-delete');
+
+    Route::resource('share-holders', ShareHoldersController::class)
+    ->middlewareFor('index', 'permission:shareholder-view')
+    ->middlewareFor(['create', 'store'], 'permission:shareholder-create')
+    ->middlewareFor('show', 'permission:shareholder-view')
+    ->middlewareFor(['edit', 'update'], 'permission:shareholder-edit')
+    ->middlewareFor('destroy', 'permission:shareholder-delete');
+
+    Route::resource('investment-agreements', InvestmentAgreementController::class)
+        ->middlewareFor('index', 'permission:investmentagreement-view')
+        ->middlewareFor(['create', 'store'], 'permission:investmentagreement-create')
+        ->middlewareFor('show', 'permission:investmentagreement-view')
+        ->middlewareFor(['edit', 'update'], 'permission:investmentagreement-edit')
+        ->middlewareFor('destroy', 'permission:investmentagreement-delete');
 
     Route::resource('clients', ClientController::class)
         ->middlewareFor('index', 'permission:clients-list')

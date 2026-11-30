@@ -75,6 +75,7 @@
                                             {{ $externalProperty->length !== null ? $externalProperty->length : 'N/A' }}
                                             &times;
                                             {{ $externalProperty->width !== null ? $externalProperty->width : 'N/A' }}
+                                            {{ $externalProperty->dimension_unit ? ' ' . $externalProperty->dimension_unit : '' }}
                                         </td>
                                     </tr>
                                     <tr>

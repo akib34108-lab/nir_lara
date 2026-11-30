@@ -39,6 +39,7 @@ class ExternalProperty extends Model
         'area_unit',
         'length',
         'width',
+        'dimension_unit',
         'location',
         'status',
         'created_by',

@@ -112,20 +112,27 @@
                                     </div>
 
                                     <div class="form-row">
-                                        <div class="form-group col-md-4">
+                                        <div class="form-group col-md-3">
                                             <label>Area</label>
                                             <input type="number" name="properties[{{ $index }}][area]" class="form-control"
                                                    value="{{ $property['area'] ?? '' }}" min="0" max="99999999.99" step="0.01" required>
                                         </div>
-                                        <div class="form-group col-md-4">
+                                        <div class="form-group col-md-3">
                                             <label>Length</label>
                                             <input type="number" name="properties[{{ $index }}][length]" class="form-control"
                                                    value="{{ $property['length'] ?? '' }}" min="0" max="99999999.99" step="0.01">
                                         </div>
-                                        <div class="form-group col-md-4">
+                                        <div class="form-group col-md-3">
                                             <label>Width</label>
                                             <input type="number" name="properties[{{ $index }}][width]" class="form-control"
                                                    value="{{ $property['width'] ?? '' }}" min="0" max="99999999.99" step="0.01">
+                                        </div>
+                                        <div class="form-group col-md-3">
+                                            <label>Length / Width Unit</label>
+                                            <select name="properties[{{ $index }}][dimension_unit]" class="form-control" required>
+                                                <option value="ft" {{ ($property['dimension_unit'] ?? 'ft') === 'ft' ? 'selected' : '' }}>Feet (ft)</option>
+                                                <option value="m" {{ ($property['dimension_unit'] ?? 'ft') === 'm' ? 'selected' : '' }}>Meters (m)</option>
+                                            </select>
                                         </div>
                                     </div>
 
@@ -163,20 +170,20 @@
                                     <h6 class="mb-3 mt-3">Property Document</h6>
                                     <div class="form-row">
                                         <div class="form-group col-md-6">
-                                            <label>Document Title</label>
+                                            <label>Document Title (Optional)</label>
                                             <input type="text" name="properties[{{ $index }}][document_title]" class="form-control"
-                                                   value="{{ $property['document_title'] ?? '' }}" maxlength="255" required>
+                                                   value="{{ $property['document_title'] ?? '' }}" maxlength="255">
                                         </div>
                                         <div class="form-group col-md-6">
-                                            <label>Document Type</label>
+                                            <label>Document Type (Optional)</label>
                                             <input type="text" name="properties[{{ $index }}][document_type]" class="form-control"
-                                                   value="{{ $property['document_type'] ?? '' }}" maxlength="50" required>
+                                                   value="{{ $property['document_type'] ?? '' }}" maxlength="50">
                                         </div>
                                     </div>
                                     <div class="form-group mb-0">
-                                        <label>Upload Document</label>
+                                        <label>Upload Document (Optional)</label>
                                         <input type="file" name="properties[{{ $index }}][document]" class="form-control-file"
-                                               accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" required>
+                                               accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
                                         <small class="form-text text-muted">Accepted: JPG, PNG, PDF, DOC, DOCX. Maximum 5 MB per property.</small>
                                     </div>
                                 </div>
@@ -292,17 +299,24 @@
                         </div>
                     </div>
                     <div class="form-row">
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Area</label>
                             <input type="number" name="properties[${propertyIndex}][area]" class="form-control" min="0" max="99999999.99" step="0.01" required>
                         </div>
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Length</label>
                             <input type="number" name="properties[${propertyIndex}][length]" class="form-control" min="0" max="99999999.99" step="0.01">
                         </div>
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Width</label>
                             <input type="number" name="properties[${propertyIndex}][width]" class="form-control" min="0" max="99999999.99" step="0.01">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label>Length / Width Unit</label>
+                            <select name="properties[${propertyIndex}][dimension_unit]" class="form-control" required>
+                                <option value="ft" selected>Feet (ft)</option>
+                                <option value="m">Meters (m)</option>
+                            </select>
                         </div>
                     </div>
                     <div class="form-group">
@@ -317,18 +331,18 @@
                     <h6 class="mb-3 mt-3">Property Document</h6>
                     <div class="form-row">
                         <div class="form-group col-md-6">
-                            <label>Document Title</label>
-                            <input type="text" name="properties[${propertyIndex}][document_title]" class="form-control" maxlength="255" required>
+                            <label>Document Title (Optional)</label>
+                            <input type="text" name="properties[${propertyIndex}][document_title]" class="form-control" maxlength="255">
                         </div>
                         <div class="form-group col-md-6">
-                            <label>Document Type</label>
-                            <input type="text" name="properties[${propertyIndex}][document_type]" class="form-control" maxlength="50" required>
+                            <label>Document Type (Optional)</label>
+                            <input type="text" name="properties[${propertyIndex}][document_type]" class="form-control" maxlength="50">
                         </div>
                     </div>
                     <div class="form-group mb-0">
-                        <label>Upload Document</label>
+                        <label>Upload Document (Optional)</label>
                         <input type="file" name="properties[${propertyIndex}][document]" class="form-control-file"
-                               accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" required>
+                               accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
                         <small class="form-text text-muted">Accepted: JPG, PNG, PDF, DOC, DOCX. Maximum 5 MB per property.</small>
                     </div>
                 </div>`;

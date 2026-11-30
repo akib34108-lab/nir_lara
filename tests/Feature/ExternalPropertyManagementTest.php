@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\ExternalProperty;
+use App\Models\Building;
+use App\Models\Floor;
 use App\Models\Sites;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -43,6 +45,7 @@ class ExternalPropertyManagementTest extends TestCase
                     'area_unit' => 'katha',
                     'length' => 25,
                     'width' => 50,
+                    'dimension_unit' => 'ft',
                     'location' => 'North side',
                     'status' => 1,
                     'description' => 'Property description.',
@@ -59,10 +62,8 @@ class ExternalPropertyManagementTest extends TestCase
                     'category' => 'Parking Area',
                     'area' => 80,
                     'area_unit' => 'katha',
+                    'dimension_unit' => 'm',
                     'status' => 1,
-                    'document_title' => 'Parking Survey',
-                    'document_type' => 'Survey',
-                    'document' => UploadedFile::fake()->createWithContent('parking.pdf', "%PDF-1.4\nParking"),
                 ],
             ],
         ];
@@ -73,7 +74,9 @@ class ExternalPropertyManagementTest extends TestCase
             ->assertSee('Add External Properties')
             ->assertSee('Add Another Property')
             ->assertSee('Garden')
-            ->assertSee('Parking Area');
+            ->assertSee('Parking Area')
+            ->assertSee('Feet (ft)')
+            ->assertSee('Meters (m)');
 
         $tooManyProperties = [
             'site_id' => $site->id,
@@ -97,7 +100,49 @@ class ExternalPropertyManagementTest extends TestCase
             'field_name' => 'Boundary',
             'field_value' => 'River',
         ]);
+        $this->assertDatabaseHas('external_properties', [
+            'id' => $secondProperty->id,
+            'document_title' => null,
+            'document_type' => null,
+            'file_path' => null,
+            'dimension_unit' => 'm',
+        ]);
+        $this->assertDatabaseHas('external_properties', [
+            'id' => $property->id,
+            'dimension_unit' => 'ft',
+        ]);
         Storage::disk('public')->assertExists($property->file_path);
+
+        $building = Building::create([
+            'site_id' => $site->id,
+            'name' => 'Main Tower',
+            'code' => 'BLD-MAIN-TOWER',
+            'building_type' => 'Residential',
+            'structure_type' => 'RCC Frame',
+            'total_floors' => 6,
+            'total_flats' => 24,
+            'status' => 'active',
+        ]);
+        $floor = new Floor();
+        $floor->building_id = $building->id;
+        $floor->name = 'Ground Floor';
+        $floor->floor_number = 0;
+        $floor->floor_type = 'ground';
+        $floor->floor_area = 1200;
+        $floor->floor_area_unit = 'sqft';
+        $floor->common_area = 120;
+        $floor->status = 'completed';
+        $floor->save();
+
+        $this->actingAs($user)
+            ->get(route('sites.show', $site))
+            ->assertOk()
+            ->assertSee('Buildings &amp; External Properties', false)
+            ->assertSee('Main Tower')
+            ->assertSee('Floor Measurements')
+            ->assertSee('1,200.00')
+            ->assertSee('Riverside Plot')
+            ->assertSee('125.50');
 
         $this->actingAs($user)
             ->get(route('external-properties.index'))
@@ -129,6 +174,7 @@ class ExternalPropertyManagementTest extends TestCase
             'category' => 'Garden',
             'area' => 130,
             'area_unit' => 'katha',
+            'dimension_unit' => 'ft',
             'length' => 25,
             'width' => 50,
             'location' => 'North side',

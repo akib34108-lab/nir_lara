@@ -95,6 +95,48 @@
       @endcanany
     @endif
 
+    @if($isAdminDashboard || $isShareholderDashboard)
+    @canany(['shareholder-view'])
+        @php($isShareHolderRoute = request()->routeIs('share-holders.*'))
+
+        <li class="nav-item">
+            <a class="nav-link {{ $isShareHolderRoute ? 'active' : '' }}"
+               data-toggle="collapse"
+               href="#shareholder-management-menu"
+               aria-expanded="{{ $isShareHolderRoute ? 'true' : 'false' }}"
+               aria-controls="shareholder-management-menu">
+
+                <i class="ti-user menu-icon"></i>
+                <span class="menu-title">Shareholders</span>
+                <i class="menu-arrow"></i>
+            </a>
+
+            <div class="collapse {{ $isShareHolderRoute ? 'show' : '' }}"
+                 id="shareholder-management-menu">
+
+                <ul class="nav flex-column sub-menu">
+                    @can('shareholder-view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('share-holders.*') ? 'active' : '' }}"
+                               href="{{ route('share-holders.index') }}">
+                                Shareholder List
+                            </a>
+                        </li>
+                    @endcan
+                    @can('investmentagreement-view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('investment_agreements.*') ? 'active' : '' }}"
+                               href="{{ route('investment-agreements.index') }}">
+                                Investment Agreements
+                            </a>
+                        </li>
+                    @endcan
+                </ul>
+            </div>
+        </li>
+      @endcanany
+    @endif
+
     @if($isProjectManagerDashboard)
       @can('clients-list')
       <li class="nav-item">

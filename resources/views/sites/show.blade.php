@@ -223,8 +223,19 @@
                                    id="finance-tab"
                                    data-toggle="tab"
                                    href="#finance"
+                                   title="Shares & Budget"
                                    role="tab">
                                     <i class="ti-money"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   id="assets-tab"
+                                   data-toggle="tab"
+                                   href="#assets"
+                                   title="Buildings & External Properties"
+                                   role="tab">
+                                    <i class="ti-home"></i>
                                 </a>
                             </li>
                         </ul>
@@ -450,6 +461,160 @@
                                         </tbody>
                                     </table>
                                 </div>
+                            </div>
+
+                            {{-- Buildings & External Properties --}}
+                            <div class="tab-pane fade"
+                                 id="assets"
+                                 role="tabpanel">
+                                <h4 class="card-title">Buildings &amp; External Properties</h4>
+                                <p class="card-description">Site assets and their recorded measurements</p>
+
+                                <div class="mb-4">
+                                    <span class="badge badge-info mr-2">
+                                        Buildings: {{ $site->buildings->count() }}
+                                    </span>
+                                    <span class="badge badge-primary">
+                                        External Properties: {{ $site->externalProperties->count() }}
+                                    </span>
+                                </div>
+
+                                <h5 class="mb-3">Buildings</h5>
+                                @forelse($site->buildings as $building)
+                                    <div class="border rounded p-3 mb-3">
+                                        <div class="d-flex justify-content-between align-items-start flex-wrap">
+                                            <div>
+                                                <h6 class="mb-1">{{ $building->name }}</h6>
+                                                <small class="text-muted">{{ $building->code }}</small>
+                                            </div>
+                                            <span class="badge badge-{{ $building->statusBadgeColor() }}">
+                                                {{ $building->statusLabel() }}
+                                            </span>
+                                        </div>
+
+                                        <div class="table-responsive mt-2">
+                                            <table class="table table-sm table-borderless mb-2">
+                                                <tbody>
+                                                    <tr>
+                                                        <th>Building Type</th>
+                                                        <td>{{ $building->building_type }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Structure</th>
+                                                        <td>{{ $building->structure_type }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Floors / Flats</th>
+                                                        <td>{{ $building->total_floors }} / {{ $building->total_flats }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Basements / Elevators</th>
+                                                        <td>{{ $building->basement_count }} / {{ $building->elevator_count }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Parking Capacity</th>
+                                                        <td>{{ $building->parking_capacity }}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        @if($building->floors->isNotEmpty())
+                                            <h6 class="mb-2">Floor Measurements</h6>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-bordered mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Floor</th>
+                                                            <th>Type</th>
+                                                            <th>Floor Area</th>
+                                                            <th>Common Area</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($building->floors as $floor)
+                                                            <tr>
+                                                                <td>{{ $floor->name }}</td>
+                                                                <td>{{ $floor->floorTypeLabel() }}</td>
+                                                                <td>
+                                                                    {{ $floor->floor_area !== null ? number_format((float) $floor->floor_area, 2) : 'N/A' }}
+                                                                    {{ $floor->floor_area !== null ? $floor->floorAreaUnitLabel() : '' }}
+                                                                </td>
+                                                                <td>
+                                                                    {{ $floor->common_area !== null ? number_format((float) $floor->common_area, 2) : 'N/A' }}
+                                                                    {{ $floor->common_area !== null ? $floor->floorAreaUnitLabel() : '' }}
+                                                                </td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        @else
+                                            <p class="text-muted mb-0">No floor measurements recorded.</p>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="text-muted">No buildings are linked to this site.</p>
+                                @endforelse
+
+                                <h5 class="mb-3 mt-4">External Properties</h5>
+                                @forelse($site->externalProperties as $externalProperty)
+                                    <div class="border rounded p-3 mb-3">
+                                        <div class="d-flex justify-content-between align-items-start flex-wrap">
+                                            <div>
+                                                <h6 class="mb-1">{{ $externalProperty->property_name }}</h6>
+                                                <small class="text-muted">{{ $externalProperty->property_code }}</small>
+                                            </div>
+                                            <span class="badge badge-light">{{ $externalProperty->category }}</span>
+                                        </div>
+
+                                        <div class="table-responsive mt-2">
+                                            <table class="table table-sm table-borderless mb-2">
+                                                <tbody>
+                                                    <tr>
+                                                        <th>Status</th>
+                                                        <td>{{ [1 => 'Active', 2 => 'Inactive', 3 => 'Pending', 4 => 'Blocked'][$externalProperty->status] ?? 'Unknown' }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Area</th>
+                                                        <td>{{ number_format((float) $externalProperty->area, 2) }} {{ $externalProperty->area_unit }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Length / Width</th>
+                                                        <td>
+                                                            {{ $externalProperty->length !== null ? number_format((float) $externalProperty->length, 2) : 'N/A' }}
+                                                            /
+                                                            {{ $externalProperty->width !== null ? number_format((float) $externalProperty->width, 2) : 'N/A' }}
+                                                            {{ $externalProperty->dimension_unit ? ' ' . $externalProperty->dimension_unit : '' }}
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Location</th>
+                                                        <td>{{ $externalProperty->location ?: 'N/A' }}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        @if($externalProperty->details->isNotEmpty())
+                                            <h6 class="mb-2">Additional Details</h6>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-bordered mb-0">
+                                                    <tbody>
+                                                        @foreach($externalProperty->details as $detail)
+                                                            <tr>
+                                                                <th>{{ $detail->field_name }}</th>
+                                                                <td>{{ $detail->field_value ?: 'N/A' }}</td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="text-muted">No external properties are linked to this site.</p>
+                                @endforelse
                             </div>
 
                         </div>
