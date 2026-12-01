@@ -98,6 +98,10 @@ class RolePermissionSeeder extends Seeder
             'activity-log' => ['list'],
 
             'milestones' => ['create', 'edit', 'delete'],
+
+            'shareholder' => ['view', 'create', 'edit', 'delete'],
+
+            'investmentagreement' => ['view', 'create', 'edit', 'delete'],
         ];
 
         foreach ($modules as $module => $actions) {

@@ -34,98 +34,65 @@
             <div class="card-body">
 
                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                    <h4 class="card-title mb-2">Floor Management</h4>
-                </div>
+                    <h4 class="card-title mb-0">Floor Management</h4>
 
-                {{-- Search and Filter Section --}}
-                <form method="GET" action="{{ route('floors.index') }}" class="mb-4">
+                    <div class="d-flex align-items-center flex-wrap">
 
-                    <div class="form-row align-items-end">
+                        <form method="GET"
+                            action="{{ route('floors.index') }}"
+                            id="floorFilterForm"
+                            class="d-flex align-items-center mb-0">
 
-                        <div class="form-group col-md-2">
-                            <label for="search">Search Floor</label>
-                            <input id="search"
-                                   name="search"
-                                   type="text"
-                                   class="form-control"
-                                   value="{{ request('search') }}"
-                                   placeholder="Floor name">
-                        </div>
+                            {{-- Search --}}
+                            <div class="mr-2">
+                                <input type="text"
+                                    name="search"
+                                    id="search"
+                                    value="{{ request('search') }}"
+                                    class="form-control"
+                                    placeholder="Search Floor"
+                                    style="width: 220px;">
+                            </div>
 
-                        <div class="form-group col-md-2">
-                            <label for="building_id">Building</label>
-                            <select id="building_id" name="building_id" class="form-control">
-                                <option value="">All buildings</option>
-                                @foreach($buildings as $building)
-                                    <option value="{{ $building->id }}"
-                                        {{ (string) request('building_id') === (string) $building->id ? 'selected' : '' }}>
-                                        {{ $building->name }} ({{ $building->code }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
+                            {{-- Building Filter --}}
+                            <div class="mr-2">
+                                <select id="building_id"
+                                        name="building_id"
+                                        class="form-control"
+                                        style="width: 220px;">
+                                    <option value="">All Buildings</option>
 
-                        <div class="form-group col-md-2">
-                            <label for="site_id">Site</label>
-                            <select id="site_id" name="site_id" class="form-control">
-                                <option value="">All sites</option>
-                                @foreach($sites as $site)
-                                    <option value="{{ $site->id }}"
-                                        {{ (string) request('site_id') === (string) $site->id ? 'selected' : '' }}>
-                                        {{ $site->project_name }} ({{ $site->project_code }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
+                                    @foreach($buildings as $building)
+                                        <option value="{{ $building->id }}"
+                                            {{ (string) request('building_id') === (string) $building->id ? 'selected' : '' }}>
+                                            {{ $building->name }} ({{ $building->code }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-                        <div class="form-group col-md-2">
-                            <label for="floor_type">Floor Type</label>
-                            <select id="floor_type" name="floor_type" class="form-control">
-                                <option value="">All types</option>
-                                @foreach($floorTypes as $value => $label)
-                                    <option value="{{ $value }}"
-                                        {{ request('floor_type') == $value ? 'selected' : '' }}>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="form-group col-md-2">
-                            <label for="status">Status</label>
-                            <select id="status" name="status" class="form-control">
-                                <option value="">All statuses</option>
-                                @foreach($statuses as $value => $label)
-                                    <option value="{{ $value }}"
-                                        {{ request('status') == $value ? 'selected' : '' }}>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="form-group col-md-2 d-flex align-items-end">
-                            <button type="submit" class="btn btn-primary mr-2">
-                                <i class="ti-filter"></i>
-                            </button>
-
-                            <a href="{{ route('floors.index') }}"
-                               class="btn btn-light mr-2"
-                               title="Clear Filters">
-                                <i class="ti-reload"></i>
-                            </a>
-
-                            @can('floors-create')
-                                <a href="{{ route('buildings.floors.create', $building) }}"
-                                   class="btn btn-primary"
-                                   title="Add Floor">
-                                    <i class="ti-plus"></i>
+                            {{-- Clear Filters --}}
+                            @if(request('search') || request('building_id'))
+                                <a href="{{ route('floors.index') }}"
+                                class="btn btn-light mr-2"
+                                title="Clear Filters">
+                                    <i class="ti-reload"></i>
                                 </a>
-                            @endcan
-                        </div>
+                            @endif
+
+                        </form>
+
+                        {{-- Add Floor --}}
+                        @can('floors-create')
+                            <a href="{{ route('buildings.floors.create', $building) }}"
+                            class="btn btn-primary"
+                            title="Add Floor">
+                                <i class="ti-plus"></i> Add Floor
+                            </a>
+                        @endcan
 
                     </div>
-                </form>
+                </div>
 
                 {{-- Floor Table --}}
                 <div class="table-responsive">

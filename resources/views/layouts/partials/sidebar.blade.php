@@ -83,6 +83,9 @@
             @can('floors-list')
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('floors.*') ? 'active' : '' }}" href="{{ route('floors.index') }}">Floor Management</a></li>
             @endcan
+            @can('floor-plans-list')
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('floor-plans.*') ? 'active' : '' }}" href="{{ route('floor-plans.index') }}">Floor Plan</a></li>
+            @endcan
             @can('amenities-list')
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('amenities.*') ? 'active' : '' }}" href="{{ route('amenities.index') }}">Amenities &amp; Facilities</a></li>
             @endcan

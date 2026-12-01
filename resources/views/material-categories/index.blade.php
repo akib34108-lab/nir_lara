@@ -35,7 +35,7 @@
                                     </a>
                                 @endcan
                             </div>
-                    </div>
+                        </div>
                         <div class="table-responsive">
                             <table class="table table-hover">
                                 <thead>

@@ -6,86 +6,65 @@
         <div class="row">
             <div class="col-lg-12 grid-margin stretch-card">
                 <div class="card">
-
                     <div class="card-body">
-
-                        {{-- Page Header --}}
-                        <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
-                            <div>
-                                <h4 class="card-title mb-1">Investment Agreement List</h4>
-                                <p class="text-muted mb-0">
-                                    Manage all shareholder investment agreements
-                                </p>
-                            </div>
-
-                            @can('investment-agreement-create')
-                                <a href="{{ route('investment-agreements.create') }}"
-                                class="btn btn-primary">
-                                    <i class="ti-plus"></i> Add Agreement
-                                </a>
-                            @endcan
-                        </div>
 
                         {{-- Success Message --}}
                         @if(session('success'))
-                            <div class="alert alert-success alert-dismissible fade show">
+                            <div class="alert alert-success">
                                 {{ session('success') }}
-                                <button type="button" class="close" data-dismiss="alert">
-                                    <span>&times;</span>
-                                </button>
                             </div>
                         @endif
 
                         {{-- Error Message --}}
                         @if(session('error'))
-                            <div class="alert alert-danger alert-dismissible fade show">
+                            <div class="alert alert-danger">
                                 {{ session('error') }}
-                                <button type="button" class="close" data-dismiss="alert">
-                                    <span>&times;</span>
-                                </button>
                             </div>
                         @endif
 
-                        {{-- Search --}}
-                        <div class="row mb-3">
-                            <div class="col-md-6 col-lg-5">
+                        {{-- Page Header --}}
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                            <h4 class="card-title mb-0">Investment Agreement List</h4>
+
+                            <div class="d-flex align-items-center">
                                 <form action="{{ route('investment-agreements.index') }}"
                                     method="GET"
-                                    id="agreementSearchForm">
+                                    id="agreementSearchForm"
+                                    class="d-flex align-items-center mb-0">
 
-                                    <div class="input-group">
+                                    <div class="mr-2">
                                         <input type="text"
                                             name="search"
                                             id="agreementSearch"
+                                            value="{{ request('search') }}"
                                             class="form-control"
                                             placeholder="Search agreement, shareholder or flat..."
-                                            value="{{ request('search') }}">
-
-                                        <div class="input-group-append">
-                                            <button class="btn btn-primary" type="submit">
-                                                <i class="ti-search"></i>
-                                            </button>
-
-                                            @if(request('search'))
-                                                <a href="{{ route('investment-agreements.index') }}"
-                                                class="btn btn-light"
-                                                title="Clear Search">
-                                                    <i class="ti-close"></i>
-                                                </a>
-                                            @endif
-                                        </div>
+                                            style="width: 280px;">
                                     </div>
+
+                                    @if(request('search'))
+                                        <a href="{{ route('investment-agreements.index') }}"
+                                        class="btn btn-light mr-2"
+                                        title="Clear Search">
+                                            <i class="ti-close"></i>
+                                        </a>
+                                    @endif
                                 </form>
+
+                                @can('investmentagreement-create')
+                                    <a href="{{ route('investment-agreements.create') }}"
+                                    class="btn btn-primary">
+                                        <i class="ti-plus"></i> Add Agreement
+                                    </a>
+                                @endcan
                             </div>
                         </div>
 
                         {{-- Agreement Table --}}
                         <div class="table-responsive">
-                            <table class="table table-hover table-bordered">
-
-                                <thead class="thead-light">
+                            <table class="table table-hover">
+                                <thead>
                                     <tr>
-                                        <th width="5%">#</th>
                                         <th>Agreement No.</th>
                                         <th>Shareholder</th>
                                         <th>Flat</th>
@@ -93,13 +72,12 @@
                                         <th>Total Amount</th>
                                         <th>Down Payment</th>
                                         <th>Status</th>
-                                        <th width="13%" class="text-center">Action</th>
+                                        <th></th>
                                     </tr>
                                 </thead>
 
                                 <tbody>
-
-                                    @forelse($investment_agreements as $key => $agreement)
+                                    @forelse($investment_agreements as $agreement)
 
                                         @php
                                             $agreementStatuses = [
@@ -119,9 +97,6 @@
                                         @endphp
 
                                         <tr>
-                                            <td>
-                                                {{ $investment_agreements->firstItem() + $key }}
-                                            </td>
 
                                             {{-- Agreement Number --}}
                                             <td>
@@ -152,6 +127,7 @@
                                                     <strong>
                                                         {{ $agreement->flat->flat_number }}
                                                     </strong>
+
                                                     @if($agreement->flat->name)
                                                         <br>
                                                         <small class="text-muted">
@@ -190,102 +166,72 @@
                                             </td>
 
                                             {{-- Actions --}}
-                                            <td class="text-center">
-
+                                            <td>
                                                 <div class="dropdown">
-                                                    <button class="btn btn-sm btn-outline-primary dropdown-toggle"
+                                                    <button class="btn btn-light btn-sm"
                                                             type="button"
-                                                            data-toggle="dropdown">
-                                                        Action
+                                                            data-toggle="dropdown"
+                                                            aria-haspopup="true"
+                                                            aria-expanded="false">
+                                                        <i class="ti-more-alt"></i>
                                                     </button>
 
                                                     <div class="dropdown-menu dropdown-menu-right">
 
                                                         @can('investment-agreement-view')
-                                                            <a class="dropdown-item"
-                                                            href="{{ route('investment-agreements.show', $agreement->id) }}">
-                                                                <i class="ti-eye text-info mr-2"></i>
-                                                                View
+                                                            <a href="{{ route('investment-agreements.show', $agreement->id) }}"
+                                                               class="dropdown-item">
+                                                                <i class="ti-eye mr-2"></i> View
                                                             </a>
                                                         @endcan
 
                                                         @can('investment-agreement-edit')
-                                                            <a class="dropdown-item"
-                                                            href="{{ route('investment-agreements.edit', $agreement->id) }}">
-                                                                <i class="ti-pencil text-primary mr-2"></i>
-                                                                Edit
+                                                            <a href="{{ route('investment-agreements.edit', $agreement->id) }}"
+                                                               class="dropdown-item">
+                                                                <i class="ti-pencil mr-2"></i> Edit
                                                             </a>
                                                         @endcan
 
                                                         @can('investment-agreement-delete')
-                                                            <div class="dropdown-divider"></div>
-
                                                             <form action="{{ route('investment-agreements.destroy', $agreement->id) }}"
-                                                                method="POST"
-                                                                onsubmit="return confirm('Are you sure you want to delete this agreement?')">
-
+                                                                  method="POST">
                                                                 @csrf
                                                                 @method('DELETE')
 
                                                                 <button type="submit"
-                                                                        class="dropdown-item text-danger">
-                                                                    <i class="ti-trash mr-2"></i>
-                                                                    Delete
+                                                                        class="dropdown-item text-danger"
+                                                                        onclick="return confirm('Are you sure you want to delete this agreement?')">
+                                                                    <i class="ti-trash mr-2"></i> Delete
                                                                 </button>
                                                             </form>
                                                         @endcan
 
                                                     </div>
                                                 </div>
-
                                             </td>
+
                                         </tr>
 
                                     @empty
-
                                         <tr>
-                                            <td colspan="9" class="text-center py-4">
-                                                <i class="ti-files"
-                                                style="font-size: 35px; color: #ccc;"></i>
-
-                                                <p class="text-muted mt-2 mb-0">
-                                                    No Investment Agreements Found
-                                                </p>
+                                            <td colspan="8" class="text-center">
+                                                No investment agreements found.
                                             </td>
                                         </tr>
-
                                     @endforelse
-
                                 </tbody>
                             </table>
                         </div>
 
                         {{-- Pagination --}}
-                        @if($investment_agreements->hasPages())
-                            <div class="d-flex justify-content-between align-items-center flex-wrap mt-4">
-
-                                <div class="text-muted mb-2">
-                                    Showing
-                                    {{ $investment_agreements->firstItem() ?? 0 }}
-                                    to
-                                    {{ $investment_agreements->lastItem() ?? 0 }}
-                                    of
-                                    {{ $investment_agreements->total() }}
-                                    agreements
-                                </div>
-
-                                <div>
-                                    {{ $investment_agreements->withQueryString()->links() }}
-                                </div>
-
-                            </div>
-                        @endif
+                        <div class="mt-3 d-flex justify-content-center">
+                            {{ $investment_agreements->withQueryString()->links() }}
+                        </div>
 
                     </div>
                 </div>
             </div>
         </div>
-
     </div>
 
 @include('layouts.partials.footer')

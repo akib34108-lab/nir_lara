@@ -58,7 +58,7 @@ class InvestmentAgreementController extends Controller
             ->orderBy('name')
             ->get();
 
-        $flats = FloorFlat::whereNotNull('shareholder_id')
+        $flats = FloorFlat::whereNull('shareholder_id')
             ->with('floor')
             ->orderBy('flat_number')
             ->get();
@@ -98,24 +98,11 @@ class InvestmentAgreementController extends Controller
                 'date',
             ],
 
-            'total_amount' => [
-                'required',
-                'numeric',
-                'min:0.01',
-            ],
+            'total_amount' => ['required', 'numeric', 'min:1'],
 
-            'down_payment' => [
-                'nullable',
-                'numeric',
-                'min:0',
-                'lte:total_amount',
-            ],
+            'down_payment' => ['required', 'numeric', 'min:0', 'lte:total_amount'],
 
-            'payment_duration' => [
-                'nullable',
-                'integer',
-                'min:1',
-            ],
+            'payment_duration' => ['required', 'integer', 'in:6,12,18,24,30,36'],
 
             'status' => [
                 'required',
@@ -222,24 +209,11 @@ class InvestmentAgreementController extends Controller
                 'date',
             ],
 
-            'total_amount' => [
-                'required',
-                'numeric',
-                'min:0.01',
-            ],
+            'total_amount'      => ['required', 'numeric', 'min:1'],
+            
+            'down_payment'      => ['required', 'numeric', 'min:0', 'lte:total_amount'],
 
-            'down_payment' => [
-                'nullable',
-                'numeric',
-                'min:0',
-                'lte:total_amount',
-            ],
-
-            'payment_duration' => [
-                'nullable',
-                'integer',
-                'min:1',
-            ],
+            'payment_duration' => ['required', 'integer', 'in:6,12,18,24,30,36'],
 
             'status' => [
                 'required',

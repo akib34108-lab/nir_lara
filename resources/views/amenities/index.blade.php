@@ -19,45 +19,54 @@
         <div class="card">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                    <h4 class="card-title mb-2">Amenities &amp; Facilities</h4>
-                    @can('amenities-create')
-                        <a href="{{ route('amenities.create') }}" class="btn btn-primary mb-2">
-                            <i class="ti-plus"></i> Add Amenity
-                        </a>
-                    @endcan
-                </div>
+                    <h4 class="card-title mb-0">Amenities &amp; Facilities</h4>
 
-                <form method="GET" action="{{ route('amenities.index') }}" class="mb-4">
-                    <div class="form-row align-items-end">
-                        <div class="form-group col-md-4">
-                            <label for="search">Search name</label>
-                            <input id="search" name="search" type="text" class="form-control"
-                                   value="{{ request('search') }}" placeholder="Amenity name">
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label for="category">Category</label>
-                            <select id="category" name="category" class="form-control">
-                                <option value="">All categories</option>
-                                @foreach($categories as $value => $label)
-                                    <option value="{{ $value }}" {{ request('category') === $value ? 'selected' : '' }}>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label for="status">Status</label>
-                            <select id="status" name="status" class="form-control">
-                                <option value="">All statuses</option>
-                                @foreach($statuses as $value => $label)
-                                    <option value="{{ $value }}" {{ request('status') === $value ? 'selected' : '' }}>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="form-group col-md-2 d-flex">
-                            <button type="submit" class="btn btn-primary mr-2">Filter</button>
-                            <a href="{{ route('amenities.index') }}" class="btn btn-light">Clear</a>
-                        </div>
+                    <div class="d-flex align-items-center flex-wrap">
+
+                        <form action="{{ route('amenities.index') }}"
+                            method="GET"
+                            id="amenitySearchForm"
+                            class="d-flex align-items-center mb-0">
+
+                            {{-- Search --}}
+                            <div class="mr-2">
+                                <input type="text"
+                                    name="search"
+                                    id="search"
+                                    value="{{ request('search') }}"
+                                    class="form-control"
+                                    placeholder="Search amenity..."
+                                    style="width: 220px;">
+                            </div>
+
+                            {{-- Category --}}
+                            <div class="mr-2">
+                                <select name="category"
+                                        id="category"
+                                        class="form-control"
+                                        style="width: 180px;">
+                                    <option value="">All Categories</option>
+
+                                    @foreach($categories as $value => $label)
+                                        <option value="{{ $value }}"
+                                            {{ request('category') == $value ? 'selected' : '' }}>
+                                            {{ $label }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                        </form>
+
+                        {{-- Add Amenity --}}
+                        @can('amenities-create')
+                            <a href="{{ route('amenities.create') }}" class="btn btn-primary">
+                                <i class="ti-plus"></i> Add Amenity
+                            </a>
+                        @endcan
+
                     </div>
-                </form>
+                </div>
 
                 <div class="table-responsive">
                     <table class="table table-hover">
@@ -140,5 +149,16 @@
             </div>
         </div>
     </div>
+<script>
+    document.getElementById('category').addEventListener('change', function () {
+        document.getElementById('amenitySearchForm').submit();
+    });
 
+    document.getElementById('search').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('amenitySearchForm').submit();
+        }
+    });
+</script>
 @include('layouts.partials.footer')
