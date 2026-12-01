@@ -20,6 +20,11 @@ class Sites extends Model
         return $this->hasMany(ExternalProperty::class, 'site_id');
     }
 
+    public function estimateBudgets(): HasMany
+    {
+        return $this->hasMany(EstimateBudget::class, 'site_id');
+    }
+
     protected $fillable = [
         // Basic Information
         'project_code',
