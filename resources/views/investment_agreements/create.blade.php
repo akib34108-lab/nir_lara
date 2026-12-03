@@ -180,55 +180,55 @@
                                 </div>
 
                                 <div class="col-md-4">
-    <label class="col-form-label" for="payment_duration">
-        Payment Duration (Months) <span class="text-danger">*</span>
-    </label>
+                                    <label class="col-form-label" for="payment_duration">
+                                        Payment Duration (Months) <span class="text-danger">*</span>
+                                    </label>
 
-    <select id="payment_duration"
-            name="payment_duration"
-            class="form-control"
-            required>
-        <option value="">Select Duration</option>
-        @foreach([6, 12, 18, 24, 30, 36] as $month)
-            <option value="{{ $month }}"
-                {{ old('payment_duration') == $month ? 'selected' : '' }}>
-                {{ $month }} Months
-            </option>
-        @endforeach
-    </select>
+                                    <select id="payment_duration"
+                                            name="payment_duration"
+                                            class="form-control"
+                                            required>
+                                        <option value="">Select Duration</option>
+                                        @foreach([6, 12, 18, 24, 30, 36] as $month)
+                                            <option value="{{ $month }}"
+                                                {{ old('payment_duration') == $month ? 'selected' : '' }}>
+                                                {{ $month }} Months
+                                            </option>
+                                        @endforeach
+                                    </select>
 
-    @error('payment_duration')
-        <small class="text-danger">{{ $message }}</small>
-    @enderror
-</div>
+                                    @error('payment_duration')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
 
                             </div>
 
                             {{-- Status & File --}}
                             <div class="form-group row">
                                 <div class="col-md-4">
-    <label class="col-form-label" for="remaining_amount">
-        Remaining Amount
-    </label>
+                                    <label class="col-form-label" for="remaining_amount">
+                                        Remaining Amount
+                                    </label>
 
-    <input id="remaining_amount"
-           type="text"
-           class="form-control"
-           value="0.00"
-           readonly>
-</div>
+                                    <input id="remaining_amount"
+                                        type="text"
+                                        class="form-control"
+                                        value="0.00"
+                                        readonly>
+                                </div>
 
-<div class="col-md-4">
-    <label class="col-form-label" for="monthly_installment">
-        Monthly Installment
-    </label>
+                                <div class="col-md-4">
+                                    <label class="col-form-label" for="monthly_installment">
+                                        Monthly Installment
+                                    </label>
 
-    <input id="monthly_installment"
-           type="text"
-           class="form-control"
-           value="0.00"
-           readonly>
-</div>
+                                    <input id="monthly_installment"
+                                        type="text"
+                                        class="form-control"
+                                        value="0.00"
+                                        readonly>
+                                </div>
 
                                 <div class="col-md-4">
                                     <label class="col-form-label" for="status">
