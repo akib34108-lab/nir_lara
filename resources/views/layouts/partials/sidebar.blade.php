@@ -67,8 +67,8 @@
     @endif
 
     @if($isAdminDashboard || $isShareholderDashboard)
-      @canany(['buildings-list', 'floors-list', 'amenities-list', 'floor-plans-list'])
-      @php($isPropertyRoute = request()->routeIs('buildings.*', 'floors.*', 'amenities.*', 'floor-plans.*'))
+      @canany(['buildings-list', 'floors-list', 'amenities-list', 'floor-plans-list', 'estimate-budget-list'])
+      @php($isPropertyRoute = request()->routeIs('buildings.*', 'floors.*', 'amenities.*', 'floor-plans.*', 'estimate-budgets.*'))
       <li class="nav-item">
         <a class="nav-link {{ $isPropertyRoute ? 'active' : '' }}" data-toggle="collapse" href="#property-management-menu" aria-expanded="{{ $isPropertyRoute ? 'true' : 'false' }}" aria-controls="property-management-menu">
           <i class="ti-home menu-icon"></i>
@@ -91,6 +91,9 @@
             @endcan
             @can('externalproperty-view')
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('external-properties.*') ? 'active' : '' }}" href="{{ route('external-properties.index') }}">External Property</a></li>
+            @endcan
+            @can('estimate-budget-list')
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('estimate-budgets.*') ? 'active' : '' }}" href="{{ route('estimate-budgets.index') }}">Estimate Budget</a></li>
             @endcan
           </ul>
         </div>

@@ -8,6 +8,7 @@ use App\Http\Controllers\FloorController;
 use App\Http\Controllers\AmenityController;
 use App\Http\Controllers\FloorPlanController;
 use App\Http\Controllers\ExternalPropertyController;
+use App\Http\Controllers\EstimateBudgetController;
 use App\Http\Controllers\ShareHoldersController;
 use App\Http\Controllers\InvestmentAgreementController;
 use App\Http\Controllers\GoodsReceivedNoteController;
@@ -149,6 +150,15 @@ Route::middleware(['auth'])->group(function () {
     ->middlewareFor(['edit', 'update'], 'permission:externalproperty-edit')
     ->middlewareFor('destroy', 'permission:externalproperty-delete');
 
+    Route::post('estimate-budgets/categories', [EstimateBudgetController::class, 'storeCategory'])
+        ->middleware('permission:estimate-budget-create')
+        ->name('estimate-budgets.categories.store');
+    Route::resource('estimate-budgets', EstimateBudgetController::class)
+        ->middlewareFor(['index', 'show'], 'permission:estimate-budget-list')
+        ->middlewareFor(['create', 'store'], 'permission:estimate-budget-create')
+        ->middlewareFor(['edit', 'update'], 'permission:estimate-budget-edit')
+        ->middlewareFor('destroy', 'permission:estimate-budget-delete');
+
     Route::resource('share-holders', ShareHoldersController::class)
     ->middlewareFor('index', 'permission:shareholder-view')
     ->middlewareFor(['create', 'store'], 'permission:shareholder-create')
@@ -156,6 +166,9 @@ Route::middleware(['auth'])->group(function () {
     ->middlewareFor(['edit', 'update'], 'permission:shareholder-edit')
     ->middlewareFor('destroy', 'permission:shareholder-delete');
 
+    Route::get('investment-agreements/allocation/{flat}', [InvestmentAgreementController::class, 'allocation'])
+        ->middleware('permission:investmentagreement-create')
+        ->name('investment-agreements.allocation');
     Route::resource('investment-agreements', InvestmentAgreementController::class)
         ->middlewareFor('index', 'permission:investmentagreement-view')
         ->middlewareFor(['create', 'store'], 'permission:investmentagreement-create')

@@ -9,6 +9,9 @@
                 <div class="card">
                     <div class="card-body">
 
+                        <h4 class="card-title">Create Investment Agreement</h4>
+                        <p class="card-description">The agreement amount and Flat share are calculated from the selected Site's current eligible Flat count.</p>
+
                         @if($errors->any())
                             <div class="alert alert-danger">
                                 <strong>Please correct the highlighted fields.</strong>
@@ -54,16 +57,21 @@
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="col-sm-3 col-form-label">Flat <span class="text-danger">*</span></label>
-                                        <select name="flat_id" class="form-control" required>
+                                    <label class="col-form-label" for="flat_id">Flat <span class="text-danger">*</span></label>
+                                        <select id="flat_id"
+                                                name="flat_id"
+                                                class="form-control"
+                                                data-allocation-url="{{ route('investment-agreements.allocation', ['flat' => '__FLAT__']) }}"
+                                                required>
                                             <option value="">Select Flat</option>
 
                                             @foreach($flats as $flat)
                                                 <option value="{{ $flat->id }}"
                                                     {{ old('flat_id') == $flat->id ? 'selected' : '' }}>
-                                                    {{ $flat->floor->building->name ?? 'N/A' }}
-                                                    -
-                                                    {{ $flat->flat_number }}
+                                                    {{ $flat->floor->building->site->project_name ?? 'N/A' }}
+                                                    - {{ $flat->floor->building->name ?? 'N/A' }}
+                                                    - {{ $flat->floor->name ?? 'N/A' }}
+                                                    - {{ $flat->flat_number }}
                                                 </option>
                                             @endforeach
                                         </select>
@@ -73,6 +81,59 @@
                                         @enderror
                                 </div>
 
+                            </div>
+
+                            <div id="allocation-error" class="alert alert-danger d-none" role="alert"></div>
+                            <div class="card border mb-4">
+                                <div class="card-body">
+                                    <h5 class="card-title">Automatic Flat Share Allocation</h5>
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <small class="text-muted d-block">Selected Site</small>
+                                            <strong id="allocation-site">Select a Flat</strong>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <small class="text-muted d-block">Selected Building</small>
+                                            <strong id="allocation-building">—</strong>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <small class="text-muted d-block">Selected Floor / Flat</small>
+                                            <strong id="allocation-flat">—</strong>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <small class="text-muted d-block">Total Site Project Budget</small>
+                                            <strong><span id="allocation-budget">0.00</span> BDT</strong>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <small class="text-muted d-block">Eligible Flats at Site</small>
+                                            <strong id="allocation-flat-count">0</strong>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label class="text-muted d-block" for="share_percentage">Flat Share Percentage</label>
+                                            <input id="share_percentage" type="text" class="form-control" value="0.00000000%" readonly>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <small class="text-muted d-block">Calculated Contribution</small>
+                                            <strong><span id="allocation-contribution">0.00</span> BDT</strong>
+                                        </div>
+                                    </div>
+                                    <div id="allocation-change-confirmation" class="alert alert-warning d-none mb-0">
+                                        <p id="allocation-change-message" class="mb-2"></p>
+                                        <div class="form-check">
+                                            <input id="allocation_change_confirmed"
+                                                   name="allocation_change_confirmed"
+                                                   type="checkbox"
+                                                   value="1"
+                                                   class="form-check-input">
+                                            <label class="form-check-label" for="allocation_change_confirmed">
+                                                I reviewed the allocation change and understand existing agreements will not be changed.
+                                            </label>
+                                        </div>
+                                        @error('allocation_change_confirmed')
+                                            <small class="text-danger d-block">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
                             </div>
 
                             {{-- Agreement No & Date --}}
@@ -150,11 +211,13 @@
                                            name="total_amount"
                                            class="form-control"
                                            value="{{ old('total_amount') }}"
-                                           placeholder="Enter total amount"
+                                           placeholder="Calculated from Site allocation"
                                            min="0"
                                            step="0.01"
+                                           readonly
                                            required>
 
+                                    <small class="form-text text-muted">Automatically calculated from the Site Project Budget and eligible Flat count.</small>
                                     @error('total_amount')
                                         <small class="text-danger">{{ $message }}</small>
                                     @enderror
@@ -300,14 +363,23 @@
         </div>
     </div>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    function initializeInvestmentAgreementForm() {
 
+        const flatSelect = document.getElementById('flat_id');
         const totalAmount = document.getElementById('total_amount');
         const downPayment = document.getElementById('down_payment');
         const paymentDuration = document.getElementById('payment_duration');
 
         const remainingAmount = document.getElementById('remaining_amount');
         const monthlyInstallment = document.getElementById('monthly_installment');
+        const allocationError = document.getElementById('allocation-error');
+        const confirmationPanel = document.getElementById('allocation-change-confirmation');
+        const confirmationCheckbox = document.getElementById('allocation_change_confirmed');
+        let allocationRequestId = 0;
+        const currency = (amount) => new Intl.NumberFormat('en-BD', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(Number(amount) || 0);
 
         function calculateInstallment() {
 
@@ -326,11 +398,83 @@
             }
         }
 
+        function clearAllocation() {
+            document.getElementById('allocation-site').textContent = 'Select a Flat';
+            document.getElementById('allocation-building').textContent = '—';
+            document.getElementById('allocation-flat').textContent = '—';
+            document.getElementById('allocation-budget').textContent = '0.00';
+            document.getElementById('allocation-flat-count').textContent = '0';
+            document.getElementById('share_percentage').value = '0.00000000%';
+            document.getElementById('allocation-contribution').textContent = '0.00';
+            totalAmount.value = '';
+            confirmationPanel.classList.add('d-none');
+            confirmationCheckbox.checked = false;
+            calculateInstallment();
+        }
+
+        async function loadAllocation() {
+            const flatId = flatSelect.value;
+            const requestId = ++allocationRequestId;
+            allocationError.classList.add('d-none');
+            allocationError.textContent = '';
+            confirmationCheckbox.checked = false;
+
+            if (!flatId) {
+                clearAllocation();
+                return;
+            }
+
+            clearAllocation();
+            try {
+                const url = flatSelect.dataset.allocationUrl.replace('__FLAT__', encodeURIComponent(flatId));
+                const response = await fetch(url, {headers: {'Accept': 'application/json'}});
+                const result = await response.json();
+                if (requestId !== allocationRequestId) return;
+
+                if (!response.ok) {
+                    clearAllocation();
+                    allocationError.textContent = Object.values(result.errors || {}).flat().join(' ')
+                        || result.message
+                        || 'Allocation details could not be loaded.';
+                    allocationError.classList.remove('d-none');
+                    return;
+                }
+
+                document.getElementById('allocation-site').textContent = result.site;
+                document.getElementById('allocation-building').textContent = result.building;
+                document.getElementById('allocation-flat').textContent = `${result.floor} - ${result.flat}`;
+                document.getElementById('allocation-budget').textContent = currency(result.project_budget);
+                document.getElementById('allocation-flat-count').textContent = result.total_flats;
+                document.getElementById('share_percentage').value = `${result.share_percentage}%`;
+                document.getElementById('allocation-contribution').textContent = currency(result.contribution_amount);
+                totalAmount.value = result.contribution_amount;
+                confirmationPanel.classList.toggle('d-none', !result.requires_confirmation);
+                document.getElementById('allocation-change-message').textContent = result.confirmation_message || '';
+                calculateInstallment();
+            } catch (error) {
+                if (requestId !== allocationRequestId) return;
+                clearAllocation();
+                allocationError.textContent = 'Allocation details could not be loaded. Please try again.';
+                allocationError.classList.remove('d-none');
+            }
+        }
+
+        flatSelect.addEventListener('change', loadAllocation);
+        if (flatSelect.value) loadAllocation();
+
         totalAmount.addEventListener('input', calculateInstallment);
-        downPayment.addEventListener('input', calculateInstallment);
-        paymentDuration.addEventListener('change', calculateInstallment);
+        [totalAmount, downPayment, paymentDuration].forEach(function (field) {
+            field.addEventListener('input', calculateInstallment);
+            field.addEventListener('change', calculateInstallment);
+        });
 
         calculateInstallment();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeInvestmentAgreementForm, { once: true });
+    } else {
+        initializeInvestmentAgreementForm();
+    }
 </script>
 @include('layouts.partials.footer')

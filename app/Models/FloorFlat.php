@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,6 +23,7 @@ class FloorFlat extends Model
     {
         return [
             'area' => 'decimal:2',
+            'ownership_percentage' => 'decimal:8',
             'bedroom_count' => 'integer',
             'master_bedroom_count' => 'integer',
             'bathroom_count' => 'integer',
@@ -35,6 +37,24 @@ class FloorFlat extends Model
     public function floor(): BelongsTo
     {
         return $this->belongsTo(Floor::class);
+    }
+
+    public function shareholder(): BelongsTo
+    {
+        return $this->belongsTo(ShareHolders::class, 'shareholder_id');
+    }
+
+    public function investmentAgreements(): HasMany
+    {
+        return $this->hasMany(InvestmentAgreement::class, 'flat_id');
+    }
+
+    public function scopeEligibleForShareAllocation(Builder $query): Builder
+    {
+        return $query->whereHas('floor', function (Builder $floorQuery) {
+            $floorQuery->where('floor_type', '!=', 'parking')
+                ->whereHas('building.site');
+        });
     }
 
     public function rooms(): HasMany
