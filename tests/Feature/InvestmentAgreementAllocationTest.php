@@ -6,9 +6,11 @@ use App\Models\Building;
 use App\Models\Floor;
 use App\Models\FloorFlat;
 use App\Models\InvestmentAgreement;
+use App\Models\InvestmentInstallment;
 use App\Models\ShareHolders;
 use App\Models\Sites;
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -26,8 +28,16 @@ class InvestmentAgreementAllocationTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
     public function test_create_uses_all_site_flats_excludes_parking_and_ignores_submitted_total(): void
     {
+        Carbon::setTestNow('2026-11-30 12:00:00');
         $user = $this->createUser();
         [$site, $flat] = $this->createSiteWithFlats('SITE-ALLOC-01', 85000000, [
             ['building' => 'Building A', 'floor' => 'Floor 2', 'type' => 'residential', 'flat' => 'A-201'],
@@ -79,11 +89,88 @@ class InvestmentAgreementAllocationTest extends TestCase
         $this->assertSame('33.33333333', $agreement->share_percentage);
         $this->assertSame('85000000.00', $agreement->project_budget_snapshot);
         $this->assertSame(3, $agreement->allocation_flat_count);
+        $installments = $agreement->installments()->get();
+        $this->assertCount(12, $installments);
+        $this->assertSame('2026-12-01', $installments[0]->due_date->toDateString());
+        $this->assertSame('2027-01-01', $installments[1]->due_date->toDateString());
+        $this->assertSame(InvestmentInstallment::STATUS_PENDING, $installments[0]->status);
+        $this->assertSame(
+            InvestmentInstallment::toCents('28332333.33'),
+            array_sum($installments->map(
+                fn (InvestmentInstallment $installment) => InvestmentInstallment::toCents(
+                    (string) $installment->amount
+                )
+            )->all())
+        );
+
+        $this->actingAs($user)
+            ->get(route('investment-agreements.show', $agreement))
+            ->assertOk()
+            ->assertSee('01 Dec, 2026')
+            ->assertSee('Pending');
+
+        $this->actingAs($user)
+            ->get(route('investment-agreements.index'))
+            ->assertOk()
+            ->assertSee(route('investment-agreements.show', $agreement->id))
+            ->assertSee(route('investment-agreements.edit', $agreement->id))
+            ->assertSee(route('investment-agreements.destroy', $agreement->id));
+
         $this->assertDatabaseHas('floor_flats', [
             'id' => $flat->id,
             'shareholder_id' => $shareholder->id,
             'ownership_percentage' => '33.33333333',
         ]);
+    }
+
+    public function test_missing_schedules_can_be_backfilled_from_existing_agreements(): void
+    {
+        Carbon::setTestNow('2026-12-19 12:00:00');
+        $user = $this->createUser();
+        [$site, $flat] = $this->createSiteWithFlats('SITE-BACKFILL-01', 60000, [
+            ['building' => 'Building A', 'floor' => 'Floor 1', 'type' => 'residential', 'flat' => 'A-101'],
+        ]);
+        $shareholder = $this->createShareholder('SH-BACKFILL-01');
+        $agreement = InvestmentAgreement::create([
+            'shareholder_id' => $shareholder->id,
+            'flat_id' => $flat->id,
+            'site_id_snapshot' => $site->id,
+            'agreement_no' => 'AG-BACKFILL-01',
+            'agreement_date' => '2026-12-20',
+            'total_amount' => '1200.00',
+            'share_percentage' => '100.00000000',
+            'project_budget_snapshot' => '60000.00',
+            'allocation_flat_count' => 1,
+            'down_payment' => '200.00',
+            'payment_duration' => 6,
+            'status' => 1,
+        ]);
+
+        $this->actingAs($user)
+            ->artisan('investment-installments:generate-missing', [
+                '--agreement' => $agreement->id,
+            ])
+            ->assertExitCode(0);
+
+        $installments = $agreement->installments()->get();
+        $this->assertCount(6, $installments);
+        $this->assertSame('2026-12-20', $installments[0]->due_date->toDateString());
+        $this->assertSame('2027-01-20', $installments[1]->due_date->toDateString());
+        $this->assertSame(InvestmentInstallment::STATUS_PENDING, $installments[0]->status);
+        $this->assertSame(
+            InvestmentInstallment::toCents('1000.00'),
+            array_sum($installments->map(
+                fn (InvestmentInstallment $installment) => InvestmentInstallment::toCents(
+                    (string) $installment->amount
+                )
+            )->all())
+        );
+
+        $this->artisan('investment-installments:generate-missing', [
+            '--agreement' => $agreement->id,
+        ])->assertExitCode(0);
+
+        $this->assertSame(6, $agreement->installments()->count());
     }
 
     public function test_changed_allocation_requires_confirmation_and_preserves_existing_agreement_snapshot(): void

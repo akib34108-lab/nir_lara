@@ -178,21 +178,21 @@
 
                                                     <div class="dropdown-menu dropdown-menu-right">
 
-                                                        @can('investment-agreement-view')
+                                                        @can('investmentagreement-view')
                                                             <a href="{{ route('investment-agreements.show', $agreement->id) }}"
                                                                class="dropdown-item">
                                                                 <i class="ti-eye mr-2"></i> View
                                                             </a>
                                                         @endcan
 
-                                                        @can('investment-agreement-edit')
+                                                        @can('investmentagreement-edit')
                                                             <a href="{{ route('investment-agreements.edit', $agreement->id) }}"
                                                                class="dropdown-item">
                                                                 <i class="ti-pencil mr-2"></i> Edit
                                                             </a>
                                                         @endcan
 
-                                                        @can('investment-agreement-delete')
+                                                        @can('investmentagreement-delete')
                                                             <form action="{{ route('investment-agreements.destroy', $agreement->id) }}"
                                                                   method="POST">
                                                                 @csrf

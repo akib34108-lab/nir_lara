@@ -102,8 +102,8 @@
     @endif
 
     @if($isAdminDashboard || $isShareholderDashboard)
-    @canany(['shareholder-view'])
-        @php($isShareHolderRoute = request()->routeIs('share-holders.*'))
+    @canany(['shareholder-view', 'investmentagreement-view', 'investmentinstallment-view'])
+        @php($isShareHolderRoute = request()->routeIs('share-holders.*', 'investment-agreements.*', 'investment-installments.*'))
 
         <li class="nav-item">
             <a class="nav-link {{ $isShareHolderRoute ? 'active' : '' }}"
@@ -131,14 +131,64 @@
                     @endcan
                     @can('investmentagreement-view')
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('investment_agreements.*') ? 'active' : '' }}"
+                            <a class="nav-link {{ request()->routeIs('investment-agreements.*') ? 'active' : '' }}"
                                href="{{ route('investment-agreements.index') }}">
-                                Investment Agreements
+                                Agreements
+                            </a>
+                        </li>
+                    @endcan
+                    @can('investmentinstallment-view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('investment-installments.*') ? 'active' : '' }}"
+                               href="{{ route('investment-installments.index') }}">
+                                Installments
                             </a>
                         </li>
                     @endcan
                 </ul>
             </div>
+        </li>
+      @endcanany
+    @endif
+
+    @if($isAdminDashboard || $isShareholderDashboard)
+      @canany(['shareholderpayment-view', 'paymentreceipt-view', 'refund-view'])
+        @php($isPaymentRoute = request()->routeIs('shareholder-payments.*', 'payment-receipts.*', 'shareholder-refunds.*'))
+        <li class="nav-item">
+          <a class="nav-link {{ $isPaymentRoute ? 'active' : '' }}"
+             data-toggle="collapse"
+             href="#payment-management-menu"
+             aria-expanded="{{ $isPaymentRoute ? 'true' : 'false' }}"
+             aria-controls="payment-management-menu">
+            <i class="ti-wallet menu-icon"></i>
+            <span class="menu-title">Payments</span>
+            <i class="menu-arrow"></i>
+          </a>
+          <div class="collapse {{ $isPaymentRoute ? 'show' : '' }}" id="payment-management-menu">
+            <ul class="nav flex-column sub-menu">
+              @can('shareholderpayment-view')
+                <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('shareholder-payments.*') ? 'active' : '' }}"
+                     href="{{ route('shareholder-payments.index') }}"> Payment
+                  </a>
+                </li>
+              @endcan
+              @can('paymentreceipt-view')
+                <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('payment-receipts.*') ? 'active' : '' }}"
+                     href="{{ route('payment-receipts.index') }}">Payments Receipt
+                  </a>
+                </li>
+              @endcan
+              @can('refund-view')
+                <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('shareholder-refunds.*') ? 'active' : '' }}"
+                     href="{{ route('shareholder-refunds.index') }}"> Refund
+                  </a>
+                </li>
+              @endcan
+            </ul>
+          </div>
         </li>
       @endcanany
     @endif

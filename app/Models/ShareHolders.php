@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ShareHolders extends Model
 {
@@ -59,11 +59,15 @@ class ShareHolders extends Model
         return $this->hasMany(InvestmentAgreement::class, 'shareholder_id');
     }
 
-    // // Shareholder has multiple payments
-    // public function payments(): HasMany
-    // {
-    //     return $this->hasMany(ShareholderPayment::class, 'shareholder_id');
-    // }
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ShareholderPayment::class, 'shareholder_id');
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(ShareholderRefund::class, 'shareholder_id');
+    }
 
     // // Shareholder has multiple ledger entries
     // public function ledger(): HasMany

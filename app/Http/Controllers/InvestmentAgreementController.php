@@ -6,6 +6,7 @@ use App\Models\InvestmentAgreement;
 use App\Models\ShareHolders;
 use App\Models\FloorFlat;
 use App\Models\Sites;
+use App\Services\InvestmentInstallmentScheduleService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -80,7 +81,7 @@ class InvestmentAgreementController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, InvestmentInstallmentScheduleService $scheduleService)
     {
         $validated = $request->validate([
             'shareholder_id' => [
@@ -144,7 +145,7 @@ class InvestmentAgreementController extends Controller
             : null;
 
         try {
-            DB::transaction(function () use ($validated, $request, $filePath) {
+            DB::transaction(function () use ($validated, $request, $filePath, $scheduleService) {
                 $flat = FloorFlat::eligibleForShareAllocation()
                     ->whereNull('shareholder_id')
                     ->whereDoesntHave('investmentAgreements', fn (Builder $query) => $query->whereIn('status', [1, 2]))
@@ -176,7 +177,7 @@ class InvestmentAgreementController extends Controller
                     'ownership_percentage' => $allocation['share_percentage'],
                 ]);
 
-                InvestmentAgreement::create([
+                $agreement = InvestmentAgreement::create([
                     'shareholder_id' => $validated['shareholder_id'],
                     'flat_id' => $flat->id,
                     'site_id_snapshot' => $site->id,
@@ -194,6 +195,8 @@ class InvestmentAgreementController extends Controller
                     'created_by' => Auth::id(),
                     'updated_by' => Auth::id(),
                 ]);
+
+                $scheduleService->generateForAgreement($agreement);
             });
         } catch (Throwable $exception) {
             if ($filePath && ! Storage::disk('public')->delete($filePath)) {
@@ -233,11 +236,13 @@ class InvestmentAgreementController extends Controller
             'flat.floor',
             'creator',
             'updater',
+            'installments' => fn ($query) => $query->withPaidAmount(),
         ]);
+        $installmentSummary = $investmentAgreement->installmentSummary();
 
         return view(
             'investment_agreements.show',
-            compact('investmentAgreement')
+            compact('investmentAgreement', 'installmentSummary')
         );
     }
 
@@ -469,6 +474,8 @@ class InvestmentAgreementController extends Controller
 
         return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
     }
+
+
 
     private function centsToAmount(int $cents): string
     {

@@ -104,6 +104,14 @@ class RolePermissionSeeder extends Seeder
             'shareholder' => ['view', 'create', 'edit', 'delete'],
 
             'investmentagreement' => ['view', 'create', 'edit', 'delete'],
+
+            'investmentinstallment' => ['view', 'create', 'edit', 'delete'],
+
+            'shareholderpayment' => ['view', 'create', 'edit', 'delete'],
+
+            'paymentreceipt' => ['view', 'create'],
+
+            'refund' => ['view', 'create', 'edit'],
         ];
 
         foreach ($modules as $module => $actions) {

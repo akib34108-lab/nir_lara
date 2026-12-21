@@ -11,6 +11,10 @@ use App\Http\Controllers\ExternalPropertyController;
 use App\Http\Controllers\EstimateBudgetController;
 use App\Http\Controllers\ShareHoldersController;
 use App\Http\Controllers\InvestmentAgreementController;
+use App\Http\Controllers\ShareholderPaymentController;
+use App\Http\Controllers\ShareholderPaymentReceiptController;
+use App\Http\Controllers\ShareholderRefundController;
+use App\Http\Controllers\InvestmentInstallmentController;
 use App\Http\Controllers\GoodsReceivedNoteController;
 use App\Http\Controllers\MaterialCategoryController;
 use App\Http\Controllers\MaterialConsumptionController;
@@ -175,6 +179,43 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('show', 'permission:investmentagreement-view')
         ->middlewareFor(['edit', 'update'], 'permission:investmentagreement-edit')
         ->middlewareFor('destroy', 'permission:investmentagreement-delete');
+
+    Route::resource('investment-installments', InvestmentInstallmentController::class)
+        ->middlewareFor('index', 'permission:investmentinstallment-view')
+        ->middlewareFor(['create', 'store'], 'permission:investmentinstallment-create')
+        ->middlewareFor('show', 'permission:investmentinstallment-view')
+        ->middlewareFor(['edit', 'update'], 'permission:investmentinstallment-edit')
+        ->middlewareFor('destroy', 'permission:investmentinstallment-delete');
+
+    Route::resource('shareholder-payments', ShareholderPaymentController::class)
+        ->middlewareFor('index', 'permission:shareholderpayment-view')
+        ->middlewareFor(['create', 'store'], 'permission:shareholderpayment-create')
+        ->middlewareFor('show', 'permission:shareholderpayment-view')
+        ->middlewareFor(['edit', 'update'], 'permission:shareholderpayment-edit')
+        ->middlewareFor('destroy', 'permission:shareholderpayment-delete');
+
+    Route::get('payment-receipts', [ShareholderPaymentReceiptController::class, 'index'])
+        ->middleware('permission:paymentreceipt-view')
+        ->name('payment-receipts.index');
+    Route::post('shareholder-payments/{shareholderPayment}/receipts', [ShareholderPaymentReceiptController::class, 'store'])
+        ->middleware('permission:paymentreceipt-create')
+        ->name('payment-receipts.store');
+    Route::get('payment-receipts/{paymentReceipt}', [ShareholderPaymentReceiptController::class, 'show'])
+        ->middleware('permission:paymentreceipt-view')
+        ->name('payment-receipts.show');
+    Route::get('payment-receipts/{paymentReceipt}/print', [ShareholderPaymentReceiptController::class, 'print'])
+        ->middleware('permission:paymentreceipt-view')
+        ->name('payment-receipts.print');
+
+    Route::resource('shareholder-refunds', ShareholderRefundController::class)
+        ->except(['destroy'])
+        ->middlewareFor('index', 'permission:refund-view')
+        ->middlewareFor(['create', 'store'], 'permission:refund-create')
+        ->middlewareFor('show', 'permission:refund-view')
+        ->middlewareFor(['edit', 'update'], 'permission:refund-edit');
+    Route::patch('shareholder-refunds/{shareholderRefund}/cancel', [ShareholderRefundController::class, 'cancel'])
+        ->middleware('permission:refund-edit')
+        ->name('shareholder-refunds.cancel');
 
     Route::resource('clients', ClientController::class)
         ->middlewareFor('index', 'permission:clients-list')

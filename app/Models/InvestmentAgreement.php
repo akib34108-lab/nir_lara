@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class InvestmentAgreement extends Model
@@ -66,5 +67,30 @@ class InvestmentAgreement extends Model
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function installments(): HasMany
+    {
+        return $this->hasMany(InvestmentInstallment::class, 'investment_agreement_id')
+            ->orderBy('installment_no');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ShareholderPayment::class, 'investment_agreement_id');
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(ShareholderRefund::class, 'investment_agreement_id');
+    }
+
+    public function installmentSummary(): array
+    {
+        return InvestmentInstallment::summarize(
+            $this->installments()->getQuery(),
+            (string) $this->total_amount,
+            (string) ($this->down_payment ?? '0.00')
+        );
     }
 }
