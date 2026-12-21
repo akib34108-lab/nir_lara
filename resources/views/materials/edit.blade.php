@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-md-12 grid-margin stretch-card"><div class="card"><div class="card-body">
 <h4 class="card-title">Edit Material</h4><hr>
 <form method="POST" action="{{ route('materials.update', $material) }}">@csrf @method('PUT')
@@ -16,5 +17,5 @@
 <div class="form-group"><label>Description</label><textarea name="description" class="form-control" rows="3">{{ old('description', $material->description) }}</textarea></div>
 <button type="submit" class="btn btn-primary"><i class="ti-save"></i> Update Material</button><a href="{{ route('materials.index') }}" class="btn btn-light">Cancel</a>
 </form>
-</div></div></div></div></div>
-@endsection
+</div></div></div></div>
+@include('layouts.partials.footer')

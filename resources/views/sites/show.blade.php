@@ -53,7 +53,8 @@
             </div>
 
             <div class="col-md-4 d-flex justify-content-md-end align-items-center mt-3 mt-md-0">
-                <a href="{{ route('sites.index') }}" class="btn btn-light mr-2">
+                <a href="{{ request()->query('from') === 'projects' ? route('projects.index') : route('sites.index') }}"
+                   class="btn btn-light mr-2">
                     <i class="ti-arrow-left"></i> Back
                 </a>
 

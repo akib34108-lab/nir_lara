@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body">
 <h4 class="card-title">Material Reports</h4>
 <form method="GET" class="form-row mb-3">
@@ -35,5 +36,5 @@
 @endif
 </div>
 @if(method_exists($rows,'links'))<div class="mt-3 d-flex justify-content-center">{{ $rows->appends(request()->query())->links() }}</div>@endif
-</div></div></div></div></div>
-@endsection
+</div></div></div></div>
+@include('layouts.partials.footer')

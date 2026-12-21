@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper">
     <div class="row mb-3">
         <div class="col-md-8">
@@ -342,5 +343,4 @@
             </div>
         </div>
     </div>
-</div>
-@endsection
+@include('layouts.partials.footer')

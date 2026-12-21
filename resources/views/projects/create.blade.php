@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
     <div class="content-wrapper">
         <div class="row">
             <div class="col-md-12 grid-margin stretch-card">
@@ -163,7 +164,7 @@
                             <hr/>
                             <div class="d-flex justify-content-end">
                                 <button type="submit" class="btn btn-primary mr-2">
-                                    Next <i class="ti-arrow-right"></i>
+                                    <i class="ti-save"></i> Create Project
                                 </button>
                             </div>
                         </form>
@@ -171,5 +172,4 @@
                 </div>
             </div>
         </div>
-    </div>
-@endsection
+@include('layouts.partials.footer')

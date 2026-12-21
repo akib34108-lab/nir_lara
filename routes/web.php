@@ -14,6 +14,7 @@ use App\Http\Controllers\InvestmentAgreementController;
 use App\Http\Controllers\ShareholderPaymentController;
 use App\Http\Controllers\ShareholderPaymentReceiptController;
 use App\Http\Controllers\ShareholderRefundController;
+use App\Http\Controllers\SiteMilestoneController;
 use App\Http\Controllers\InvestmentInstallmentController;
 use App\Http\Controllers\GoodsReceivedNoteController;
 use App\Http\Controllers\MaterialCategoryController;
@@ -25,16 +26,38 @@ use App\Http\Controllers\MaterialIssueController;
 use App\Http\Controllers\MaterialReportController;
 use App\Http\Controllers\MaterialReturnController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CompanyHolidayController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\DesignationController;
+use App\Http\Controllers\EmployeeAssignmentController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\EquipmentAssignmentController;
+use App\Http\Controllers\EquipmentCategoryController;
+use App\Http\Controllers\EquipmentController;
+use App\Http\Controllers\EquipmentFuelController;
+use App\Http\Controllers\EquipmentMaintenanceController;
+use App\Http\Controllers\EquipmentUsageHistoryController;
+use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\LeaveTypeController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProjectMilestoneController;
 use App\Http\Controllers\ProjectProgressController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseRequestController;
+use App\Http\Controllers\RecruitmentController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SafetyTrainingController;
+use App\Http\Controllers\SiteManagerAssignmentController;
+use App\Http\Controllers\SiteWorkerController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TrainingController;
 use App\Http\Controllers\UserListController;
+use App\Http\Controllers\WorkScheduleController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +73,9 @@ Route::middleware(['auth'])->group(function () {
     } elseif (auth()->user()->can('projects-list')) {
         session(['dashboard_context' => 'project_manager']);
         return view('dashboards.project');
+    } elseif (auth()->user()->can('employees-list')) {
+        session(['dashboard_context' => 'human_resource']);
+        return view('dashboards.hr');
     } elseif (auth()->user()->can('sites-list')) {
         session(['dashboard_context' => 'shareholder']);
         return view('dashboards.shareholder');
@@ -79,7 +105,7 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('sites', SitesController::class)
         ->middlewareFor('index', 'permission:sites-list')
         ->middlewareFor(['create', 'store'], 'permission:sites-create')
-        ->middlewareFor('show', 'permission:sites-view')
+        ->middlewareFor('show', 'permission:sites-view|projects-view')
         ->middlewareFor(['edit', 'update'], 'permission:sites-edit')
         ->middlewareFor('destroy', 'permission:sites-delete');
 
@@ -247,9 +273,72 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor(['edit', 'update'], 'permission:projects-edit')
         ->middlewareFor('destroy', 'permission:projects-delete');
 
+    Route::resource('equipment', EquipmentController::class)
+        ->middlewareFor('index', 'permission:equipment-list')
+        ->middlewareFor(['create', 'store'], 'permission:equipment-create')
+        ->middlewareFor('show', 'permission:equipment-view')
+        ->middlewareFor(['edit', 'update'], 'permission:equipment-edit')
+        ->middlewareFor('destroy', 'permission:equipment-delete');
+
+    Route::resource('equipment-categories', EquipmentCategoryController::class)
+        ->middlewareFor('index', 'permission:equipment-category-list')
+        ->middlewareFor(['create', 'store'], 'permission:equipment-category-create')
+        ->middlewareFor('show', 'permission:equipment-category-list')
+        ->middlewareFor(['edit', 'update'], 'permission:equipment-category-edit')
+        ->middlewareFor('destroy', 'permission:equipment-category-delete');
+
+    Route::resource('equipment-assignments', EquipmentAssignmentController::class)
+        ->middlewareFor('index', 'permission:equipment-assignment-list')
+        ->middlewareFor(['create', 'store'], 'permission:equipment-assignment-create')
+        ->middlewareFor('show', 'permission:equipment-assignment-list')
+        ->middlewareFor(['edit', 'update'], 'permission:equipment-assignment-edit')
+        ->middlewareFor('destroy', 'permission:equipment-assignment-delete');
+    Route::post('equipment-assignments/{equipment_assignment}/return', [EquipmentAssignmentController::class, 'returnEquipment'])
+        ->middleware('permission:equipment-assignment-edit')
+        ->name('equipment-assignments.return');
+
+    Route::resource('equipment-maintenance', EquipmentMaintenanceController::class)
+        ->middlewareFor('index', 'permission:equipment-maintenance-list')
+        ->middlewareFor(['create', 'store'], 'permission:equipment-maintenance-create')
+        ->middlewareFor('show', 'permission:equipment-maintenance-list')
+        ->middlewareFor(['edit', 'update'], 'permission:equipment-maintenance-edit')
+        ->middlewareFor('destroy', 'permission:equipment-maintenance-delete');
+
+    Route::resource('equipment-fuel', EquipmentFuelController::class)
+        ->middlewareFor('index', 'permission:equipment-fuel-list')
+        ->middlewareFor(['create', 'store'], 'permission:equipment-fuel-create')
+        ->middlewareFor('show', 'permission:equipment-fuel-list')
+        ->middlewareFor(['edit', 'update'], 'permission:equipment-fuel-edit')
+        ->middlewareFor('destroy', 'permission:equipment-fuel-delete');
+
+    Route::resource('equipment-usage-history', EquipmentUsageHistoryController::class)
+        ->middlewareFor('index', 'permission:equipment-usage-list')
+        ->middlewareFor(['create', 'store'], 'permission:equipment-usage-create')
+        ->middlewareFor('show', 'permission:equipment-usage-list')
+        ->middlewareFor(['edit', 'update'], 'permission:equipment-usage-edit')
+        ->middlewareFor('destroy', 'permission:equipment-usage-delete');
+
+    Route::delete('projects/property-projects/{site}', [ProjectsController::class, 'destroyPropertyProject'])
+        ->middleware('permission:projects-delete')
+        ->name('projects.property-projects.destroy');
+
     Route::post('/projects/{project}/progress', [ProjectProgressController::class, 'store'])
         ->name('projects.progress.store')
         ->middleware('permission:projects-edit');
+
+    Route::post('milestones/catalog', [ProjectMilestoneController::class, 'storeCatalog'])
+        ->middleware('permission:milestones-create')
+        ->name('milestones.catalog.store');
+
+    Route::get('sites/{site}/milestones/create', [SiteMilestoneController::class, 'create'])
+        ->middleware('permission:milestones-create')
+        ->name('sites.milestones.create');
+    Route::post('sites/{site}/milestones', [SiteMilestoneController::class, 'store'])
+        ->middleware('permission:milestones-create')
+        ->name('sites.milestones.store');
+    Route::put('sites/{site}/milestones/{siteMilestone}', [SiteMilestoneController::class, 'update'])
+        ->middleware('permission:projects-edit')
+        ->name('sites.milestones.update');
 
     Route::resource('projects.milestones', ProjectMilestoneController::class)
         ->except(['index', 'show'])
@@ -408,4 +497,162 @@ Route::middleware(['auth'])->group(function () {
     Route::get('material-reports', [MaterialReportController::class, 'index'])
         ->middleware('permission:material-report-view')
         ->name('material-reports.index');
+
+    Route::resource('departments', DepartmentController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middlewareFor('index', 'permission:departments-list')
+        ->middlewareFor('store', 'permission:departments-create')
+        ->middlewareFor('update', 'permission:departments-edit')
+        ->middlewareFor('destroy', 'permission:departments-delete');
+
+    Route::resource('designations', DesignationController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middlewareFor('index', 'permission:designations-list')
+        ->middlewareFor('store', 'permission:designations-create')
+        ->middlewareFor('update', 'permission:designations-edit')
+        ->middlewareFor('destroy', 'permission:designations-delete');
+
+    Route::resource('employees', EmployeeController::class)
+        ->except(['create'])
+        ->middlewareFor('index', 'permission:employees-list')
+        ->middlewareFor('store', 'permission:employees-create')
+        ->middlewareFor('show', 'permission:employees-view')
+        ->middlewareFor(['edit', 'update'], 'permission:employees-edit')
+        ->middlewareFor('destroy', 'permission:employees-delete');
+
+    Route::resource('site-workers', SiteWorkerController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middlewareFor('index', 'permission:site-workers-list')
+        ->middlewareFor('store', 'permission:site-workers-create')
+        ->middlewareFor('update', 'permission:site-workers-edit')
+        ->middlewareFor('destroy', 'permission:site-workers-delete');
+
+    Route::get('employee-assignments', [EmployeeAssignmentController::class, 'index'])
+        ->middleware('permission:employee-assignments-list')
+        ->name('employee-assignments.index');
+    Route::post('employee-assignments', [EmployeeAssignmentController::class, 'store'])
+        ->middleware('permission:employee-assignments-create')
+        ->name('employee-assignments.store');
+    Route::put('employee-assignments/{personType}/{assignment}/end', [EmployeeAssignmentController::class, 'end'])
+        ->middleware('permission:employee-assignments-edit')
+        ->name('employee-assignments.end');
+
+    Route::resource('site-manager-assignments', SiteManagerAssignmentController::class)
+        ->only(['index', 'store', 'update'])
+        ->parameters(['site-manager-assignments' => 'siteManagerAssignment'])
+        ->middlewareFor('index', 'permission:site-manager-assignments-list')
+        ->middlewareFor('store', 'permission:site-manager-assignments-create')
+        ->middlewareFor('update', 'permission:site-manager-assignments-edit');
+
+    Route::resource('work-schedules', WorkScheduleController::class)
+        ->only(['index', 'store', 'update'])
+        ->parameters(['work-schedules' => 'workSchedule'])
+        ->middlewareFor('index', 'permission:work-schedules-list')
+        ->middlewareFor(['store', 'update'], 'permission:work-schedules-manage');
+    Route::post('employee-schedule-assignments', [WorkScheduleController::class, 'assign'])
+        ->middleware('permission:work-schedules-manage')
+        ->name('employee-schedule-assignments.store');
+    Route::post('company-holidays', [CompanyHolidayController::class, 'store'])
+        ->middleware('permission:work-schedules-manage')
+        ->name('company-holidays.store');
+    Route::delete('company-holidays/{companyHoliday}', [CompanyHolidayController::class, 'destroy'])
+        ->middleware('permission:work-schedules-manage')
+        ->name('company-holidays.destroy');
+
+    Route::get('attendance', [AttendanceController::class, 'index'])
+        ->middleware('permission:attendance-list')
+        ->name('attendance.index');
+    Route::post('attendance/sessions', [AttendanceController::class, 'store'])
+        ->middleware('permission:attendance-create')
+        ->name('attendance.sessions.store');
+    Route::post('attendance/{attendanceDay}/verify', [AttendanceController::class, 'verify'])
+        ->middleware('permission:attendance-edit|attendance-verify-project')
+        ->name('attendance.verify');
+    Route::post('attendance/{attendanceDay}/reopen', [AttendanceController::class, 'reopen'])
+        ->middleware('permission:attendance-correct')
+        ->name('attendance.reopen');
+    Route::delete('attendance-sessions/{attendanceSession}', [AttendanceController::class, 'destroySession'])
+        ->middleware('permission:attendance-correct')
+        ->name('attendance.sessions.destroy');
+
+    Route::get('leave-requests', [LeaveRequestController::class, 'index'])
+        ->middleware('permission:leave-list')
+        ->name('leave-requests.index');
+    Route::post('leave-requests', [LeaveRequestController::class, 'store'])
+        ->middleware('permission:leave-create')
+        ->name('leave-requests.store');
+    Route::get('leave-requests/{leaveRequest}', [LeaveRequestController::class, 'show'])
+        ->middleware('permission:leave-list')
+        ->name('leave-requests.show');
+    Route::post('leave-requests/{leaveRequest}/project-decision', [LeaveRequestController::class, 'projectDecision'])
+        ->middleware('permission:leave-approve-project')
+        ->name('leave-requests.project-decision');
+    Route::post('leave-requests/{leaveRequest}/hr-decision', [LeaveRequestController::class, 'hrDecision'])
+        ->middleware('permission:leave-approve-hr')
+        ->name('leave-requests.hr-decision');
+    Route::post('leave-requests/{leaveRequest}/override', [LeaveRequestController::class, 'override'])
+        ->middleware('permission:leave-override')
+        ->name('leave-requests.override');
+    Route::post('leave-types', [LeaveTypeController::class, 'store'])
+        ->middleware('permission:leave-manage-settings')
+        ->name('leave-types.store');
+    Route::put('leave-types/{leaveType}', [LeaveTypeController::class, 'update'])
+        ->middleware('permission:leave-manage-settings')
+        ->name('leave-types.update');
+    Route::post('leave-entitlements', [LeaveRequestController::class, 'saveEntitlement'])
+        ->middleware('permission:leave-manage-settings')
+        ->name('leave-entitlements.store');
+
+    Route::resource('payrolls', PayrollController::class)
+        ->only(['index', 'store', 'show'])
+        ->middlewareFor('index', 'permission:payroll-list')
+        ->middlewareFor('store', 'permission:payroll-create')
+        ->middlewareFor('show', 'permission:payroll-list');
+    Route::put('payroll-lines/{payrollLine}/deduction', [PayrollController::class, 'updateDeduction'])
+        ->middleware('permission:payroll-edit')
+        ->name('payroll-lines.deduction');
+    Route::post('payrolls/{payroll}/submit', [PayrollController::class, 'submit'])
+        ->middleware('permission:payroll-edit')
+        ->name('payrolls.submit');
+    Route::post('payrolls/{payroll}/approve', [PayrollController::class, 'approve'])
+        ->middleware('permission:payroll-approve')
+        ->name('payrolls.approve');
+    Route::post('payroll-lines/{payrollLine}/payments', [PayrollController::class, 'authorizePayment'])
+        ->middleware('permission:payroll-payment-authorize')
+        ->name('payroll-lines.payments.store');
+
+    Route::resource('employee-documents', EmployeeDocumentController::class)
+        ->only(['index', 'store', 'destroy'])
+        ->parameters(['employee-documents' => 'employeeDocument'])
+        ->middlewareFor('index', 'permission:employee-documents-list')
+        ->middlewareFor('store', 'permission:employee-documents-create')
+        ->middlewareFor('destroy', 'permission:employee-documents-delete');
+    Route::get('employee-documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])
+        ->middleware('permission:employee-documents-download')
+        ->name('employee-documents.download');
+
+    Route::resource('job-applications', RecruitmentController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->parameters(['job-applications' => 'jobApplication'])
+        ->middlewareFor('index', 'permission:recruitment-list')
+        ->middlewareFor('store', 'permission:recruitment-create')
+        ->middlewareFor('update', 'permission:recruitment-edit')
+        ->middlewareFor('destroy', 'permission:recruitment-delete');
+    Route::get('job-applications/{jobApplication}/cv', [RecruitmentController::class, 'download'])
+        ->middleware('permission:recruitment-list')
+        ->name('job-applications.cv');
+
+    Route::resource('trainings', TrainingController::class)
+        ->only(['index', 'store', 'update'])
+        ->middlewareFor('index', 'permission:training-list')
+        ->middlewareFor('store', 'permission:training-create')
+        ->middlewareFor('update', 'permission:training-edit');
+    Route::post('trainings/{training}/participants', [TrainingController::class, 'recordParticipant'])
+        ->middleware('permission:training-edit')
+        ->name('trainings.participants.store');
+    Route::resource('safety-training-records', SafetyTrainingController::class)
+        ->only(['index', 'store'])
+        ->parameters(['safety-training-records' => 'safetyTrainingRecord'])
+        ->middlewareFor('index', 'permission:safety-training-list')
+        ->middlewareFor('store', 'permission:safety-training-create');
 });

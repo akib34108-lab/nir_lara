@@ -463,6 +463,16 @@
                                 </a>
                             </li>
 
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   data-toggle="tab"
+                                   href="#installment-information"
+                                   role="tab">
+                                    <i class="ti-wallet mr-2"></i>
+                                    Installments
+                                </a>
+                            </li>
+
                         </ul>
 
                         <div class="tab-content shareholder-tab-content">
@@ -609,6 +619,71 @@
                                                     </td>
                                                 </tr>
                                             @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            </div>
+
+                            {{-- Tab 4: Installment Information --}}
+                            <div class="tab-pane fade"
+                                 id="installment-information"
+                                 role="tabpanel">
+
+                                <h5 class="shareholder-card-title">
+                                    <i class="ti-wallet mr-2"></i>
+                                    Installment Schedule
+                                </h5>
+
+                                @php
+                                    $installmentStatusColors = [
+                                        \App\Models\InvestmentInstallment::STATUS_PAID => 'success',
+                                        \App\Models\InvestmentInstallment::STATUS_PARTIAL_PAID => 'info',
+                                        \App\Models\InvestmentInstallment::STATUS_PENDING => 'secondary',
+                                        \App\Models\InvestmentInstallment::STATUS_OVERDUE => 'danger',
+                                    ];
+                                @endphp
+
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Agreement</th>
+                                                <th>Installment</th>
+                                                <th>Due Date</th>
+                                                <th>Amount</th>
+                                                <th>Paid</th>
+                                                <th>Remaining</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @php($hasInstallments = false)
+                                            @foreach($share_holder->investmentAgreements as $agreement)
+                                                @foreach($agreement->installments as $installment)
+                                                    @php($hasInstallments = true)
+                                                    <tr>
+                                                        <td>{{ $agreement->agreement_no }}</td>
+                                                        <td>#{{ $installment->installment_no }}</td>
+                                                        <td>{{ $installment->due_date->format('d M, Y') }}</td>
+                                                        <td>{{ number_format((float) $installment->amount, 2) }} BDT</td>
+                                                        <td>{{ number_format((float) $installment->paid_amount, 2) }} BDT</td>
+                                                        <td>{{ number_format(max(0, (float) $installment->amount - (float) $installment->paid_amount), 2) }} BDT</td>
+                                                        <td>
+                                                            <span class="badge badge-{{ $installmentStatusColors[$installment->status] ?? 'secondary' }}">
+                                                                {{ $installment->status }}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            @endforeach
+                                            @unless($hasInstallments)
+                                                <tr>
+                                                    <td colspan="7" class="text-center">
+                                                        No installments scheduled for this shareholder.
+                                                    </td>
+                                                </tr>
+                                            @endunless
                                         </tbody>
                                     </table>
                                 </div>

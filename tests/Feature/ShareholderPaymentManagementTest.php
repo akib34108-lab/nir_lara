@@ -95,6 +95,36 @@ class ShareholderPaymentManagementTest extends TestCase
             ->assertSee('700.00 BDT');
     }
 
+    public function test_shareholder_profile_lists_installments_and_their_payment_statuses(): void
+    {
+        $user = $this->createUser();
+        [$agreement, $shareholder] = $this->createAgreement('AG-PROFILE-INST', '300.00');
+        $paidInstallment = $this->createInstallment($agreement, 1, '100.00');
+        $overdueInstallment = $this->createInstallment($agreement, 2, '100.00');
+        $pendingInstallment = $this->createInstallment($agreement, 3, '100.00');
+        $overdueInstallment->update(['due_date' => today()->subDay()]);
+
+        $this->actingAs($user)
+            ->post(route('shareholder-payments.store'), $this->paymentData(
+                $shareholder,
+                $agreement,
+                [$paidInstallment->id => '100.00']
+            ))
+            ->assertRedirect();
+
+        $this->actingAs($user)
+            ->get(route('share-holders.show', $shareholder))
+            ->assertOk()
+            ->assertSee('href="#installment-information"', false)
+            ->assertSee('AG-PROFILE-INST')
+            ->assertSee('#1')
+            ->assertSee('#2')
+            ->assertSee('#3')
+            ->assertSee(InvestmentInstallment::STATUS_PAID)
+            ->assertSee(InvestmentInstallment::STATUS_OVERDUE)
+            ->assertSee(InvestmentInstallment::STATUS_PENDING);
+    }
+
     public function test_it_rejects_cross_agreement_and_over_balance_allocations(): void
     {
         $user = $this->createUser();

@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body"><h4 class="card-title">Material Inspection</h4><hr>
 <form method="POST" action="{{ route('inspections.store') }}">@csrf
 <div class="form-group"><label>GRN</label><select name="goods_received_note_id" id="grn-select" class="form-control" required><option value="">Select GRN</option>@foreach($grns as $grn)<option value="{{ $grn->id }}" {{ old('goods_received_note_id',$selectedGrn?->id) == $grn->id ? 'selected' : '' }}>{{ $grn->grn_number }} - {{ $grn->purchaseOrder?->po_number ?? 'Purchase order unavailable' }}</option>@endforeach</select></div>
@@ -8,6 +9,6 @@
 @else<div class="alert alert-info">Select a GRN to inspect its received materials.</div>@endif
 @error('items')<small class="text-danger d-block mb-2">{{ $message }}</small>@enderror
 <button type="submit" class="btn btn-primary"><i class="ti-save"></i> Save Inspection</button><a href="{{ route('inspections.index') }}" class="btn btn-light">Cancel</a>
-</form></div></div></div></div></div>
+</form></div></div></div></div>
 @push('scripts')<script>document.getElementById('grn-select').addEventListener('change',function(){window.location.href='{{ route('inspections.create') }}?grn='+this.value;});</script>@endpush
-@endsection
+@include('layouts.partials.footer')

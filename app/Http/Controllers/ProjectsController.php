@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\ProjectProgress;
 use App\Models\Projects;
+use App\Models\Sites;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,12 @@ class ProjectsController extends Controller
     public function index()
     {
         $projects = Projects::with('milestones')->latest()->paginate(10);
-        return view('projects.index', compact('projects'));
+        $propertyProjects = Sites::withCount('buildings')
+            ->with('milestones')
+            ->latest()
+            ->paginate(10, ['*'], 'property_page');
+
+        return view('projects.index', compact('projects', 'propertyProjects'));
     }
 
     /**
@@ -37,7 +43,7 @@ class ProjectsController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'client_id' => 'required|exists:clients,id',
             'project_manager_id' => 'required|exists:users,id',
             'project_code' => 'required|string|max:255|unique:projects,project_code',
@@ -54,10 +60,10 @@ class ProjectsController extends Controller
 
         ]);
 
-        $project = Projects::create($request->all());
+        $project = Projects::create($validated);
 
-        return redirect()->route('projects.milestones.create', $project->id)
-                         ->with('success', 'Project created successfully.');
+        return redirect()->route('projects.index')
+            ->with('success', 'Project created successfully.');
     }
 
     /**
@@ -132,5 +138,13 @@ class ProjectsController extends Controller
     {
         $project->delete();
         return redirect()->route('projects.index')->with('success', 'Project deleted successfully.');
+    }
+
+    public function destroyPropertyProject(Sites $site)
+    {
+        $site->delete();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Property project deleted successfully.');
     }
 }

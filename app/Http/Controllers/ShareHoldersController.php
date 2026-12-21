@@ -90,7 +90,7 @@ class ShareHoldersController extends Controller
             'creator',
             'updater',
             'flats',
-            'investmentAgreements',
+            'investmentAgreements.installments' => fn ($query) => $query->withPaidAmount(),
             // 'payments',
         ]);
 

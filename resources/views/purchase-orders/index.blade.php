@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
     <div class="content-wrapper">
         <div class="row">
             <div class="col-lg-12 grid-margin stretch-card">
@@ -100,7 +101,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    
 @push('scripts')
     <script>
         $(document).ready(function () {
@@ -111,4 +112,4 @@
         });
     </script>
 @endpush
-@endsection
+@include('layouts.partials.footer')

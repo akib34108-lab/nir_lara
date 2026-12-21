@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body"><h4 class="card-title">Record Material Consumption</h4><hr>
 <form method="POST" action="{{ route('material-consumptions.store') }}">@csrf
 <div class="form-group row"><div class="col-md-4"><label>Project</label><select name="project_id" class="form-control" required><option value="">Select Project</option>@foreach($projects as $project)<option value="{{ $project->id }}" {{ old('project_id')==$project->id?'selected':'' }}>{{ $project->project_name }}</option>@endforeach</select></div><div class="col-md-4"><label>Site</label><input type="text" name="site" class="form-control" value="{{ old('site') }}"></div><div class="col-md-4"><label>Confirmed Issue</label><select name="material_issue_id" class="form-control"><option value="">No Linked Issue</option>@foreach($issues as $issue)<option value="{{ $issue->id }}" {{ old('material_issue_id')==$issue->id?'selected':'' }}>{{ $issue->issue_number }} - {{ $issue->project->project_name }}</option>@endforeach</select></div></div>
@@ -8,5 +9,5 @@
 <div class="form-group row"><div class="col-md-4"><label>Consumption Date</label><input type="date" name="consumption_date" class="form-control" value="{{ old('consumption_date',now()->format('Y-m-d')) }}" required></div><div class="col-md-8"><label>Notes</label><textarea name="notes" class="form-control" rows="2">{{ old('notes') }}</textarea></div></div>
 @if($errors->any())<div class="alert alert-danger">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 <button type="submit" class="btn btn-primary"><i class="ti-save"></i> Save Consumption</button><a href="{{ route('material-consumptions.index') }}" class="btn btn-light">Cancel</a>
-</form></div></div></div></div></div>
-@endsection
+</form></div></div></div></div>
+@include('layouts.partials.footer')

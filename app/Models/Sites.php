@@ -25,6 +25,36 @@ class Sites extends Model
         return $this->hasMany(EstimateBudget::class, 'site_id');
     }
 
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(SiteMilestone::class, 'site_id');
+    }
+
+    public function progressHistory(): HasMany
+    {
+        return $this->hasMany(SiteProgress::class, 'site_id');
+    }
+
+    public function managerAssignments(): HasMany
+    {
+        return $this->hasMany(SiteManagerAssignment::class, 'site_id');
+    }
+
+    public function equipmentAssignments(): HasMany
+    {
+        return $this->hasMany(EquipmentAssignment::class, 'site_id');
+    }
+
+    public function equipmentFuelRecords(): HasMany
+    {
+        return $this->hasMany(EquipmentFuelRecord::class, 'site_id');
+    }
+
+    public function equipmentUsageRecords(): HasMany
+    {
+        return $this->hasMany(EquipmentUsageRecord::class, 'site_id');
+    }
+
     protected $fillable = [
         // Basic Information
         'project_code',
@@ -63,5 +93,10 @@ class Sites extends Model
 
         // Budget Information
         'estimated_project_budget',
+        'progress',
+    ];
+
+    protected $casts = [
+        'progress' => 'integer',
     ];
 }

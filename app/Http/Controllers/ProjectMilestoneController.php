@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Milestone;
 use App\Models\ProjectMilestone;
+use App\Models\ProjectProgress;
 use App\Models\Projects;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\ProjectProgress;
+use Illuminate\Validation\Rule;
 
 class ProjectMilestoneController extends Controller
 {
@@ -23,12 +26,41 @@ class ProjectMilestoneController extends Controller
      */
     public function create($projectId)
     {
-        $project = Projects::findOrFail($projectId);
-        $milestones = ProjectMilestone::select('milestone_name')
-        ->distinct()
-        ->orderBy('milestone_name')
-        ->get();
-        return view('milestones.create', compact('project', 'milestones'));
+        $project = Projects::with('milestones')->findOrFail($projectId);
+        $milestones = Milestone::orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $assignmentIdField = 'project_milestone_id';
+        $milestoneStoreUrl = route('projects.milestones.store', $project->id);
+        $projectKind = 'Project';
+
+        return view('milestones.create', compact(
+            'project',
+            'milestones',
+            'assignmentIdField',
+            'milestoneStoreUrl',
+            'projectKind'
+        ));
+    }
+
+    public function storeCatalog(Request $request): JsonResponse
+    {
+        $request->merge([
+            'milestone_name' => trim((string) $request->input('milestone_name', '')),
+        ]);
+        $validated = $request->validate([
+            'milestone_name' => ['required', 'string', 'max:255', Rule::unique('milestones', 'name')],
+        ]);
+
+        $milestone = Milestone::create([
+            'name' => $validated['milestone_name'],
+            'sort_order' => ((int) Milestone::max('sort_order')) + 1,
+        ]);
+
+        return response()->json([
+            'id' => $milestone->id,
+            'name' => $milestone->name,
+        ], 201);
     }
 
     /**
@@ -39,30 +71,89 @@ class ProjectMilestoneController extends Controller
         $project = Projects::findOrFail($projectId);
         $validated = $request->validate([
             'milestones' => ['required', 'array', 'min:1'],
-            'milestones.*.milestone_name' => ['required','string','max:255'],
-            'milestones.*.percentage' => ['required','numeric','gt:0','lte:100'],
+            'milestones.*' => ['required', 'array:project_milestone_id,milestone_id,percentage'],
+            'milestones.*.project_milestone_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('project_milestones', 'id')->where('project_id', $project->id),
+            ],
+            'milestones.*.milestone_id' => ['required', 'integer', 'distinct', 'exists:milestones,id'],
+            'milestones.*.percentage' => ['required', 'numeric', 'gt:0', 'lte:100'],
         ]);
 
-        $totalPercentage = collect($validated['milestones'])->sum('percentage');
-        if (round($totalPercentage, 2) != 100) {
-            return back()->withInput()->withErrors(['milestones' => 'Total milestone percentage must be 100%. Current total: ' . $totalPercentage . '%']);
+        $totalPercentageCents = collect($validated['milestones'])
+            ->sum(fn (array $milestone) => (int) round((float) $milestone['percentage'] * 100));
+        if ($totalPercentageCents !== 10000) {
+            $totalPercentage = number_format($totalPercentageCents / 100, 2);
+
+            return back()->withInput()->withErrors([
+                'milestones' => 'Total milestone percentage must be 100%. Current total: '.$totalPercentage.'%.',
+            ]);
         }
 
-        DB::transaction(function () use ($validated, $project) {
-            foreach ($validated['milestones'] as $milestone) {
-                $project->milestones()->create([
-                    'milestone_name' => $milestone['milestone_name'],
-                    'percentage' => $milestone['percentage'],
-                    'planned_start_date' => $milestone['planned_start_date'] ?? null,
-                    'planned_end_date' => $milestone['planned_end_date'] ?? null,
-                    'remarks' => $milestone['remarks'] ?? null,
+        $existingMilestones = $project->milestones()->get()->keyBy('id');
+        $catalogMilestones = Milestone::whereIn(
+            'id',
+            collect($validated['milestones'])->pluck('milestone_id')
+        )->get()->keyBy('id');
+
+        DB::transaction(function () use ($validated, $project, $existingMilestones, $catalogMilestones) {
+            $keptMilestoneIds = [];
+
+            foreach ($validated['milestones'] as $row) {
+                $catalogMilestone = $catalogMilestones->get((int) $row['milestone_id']);
+                $projectMilestoneId = $row['project_milestone_id'] ?? null;
+                $projectMilestone = $projectMilestoneId
+                    ? $existingMilestones->get((int) $projectMilestoneId)
+                    : null;
+
+                $milestoneData = [
+                    'milestone_id' => $catalogMilestone->id,
+                    'milestone_name' => $catalogMilestone->name,
+                    'percentage' => $row['percentage'],
+                ];
+
+                if ($projectMilestone) {
+                    if ((int) $projectMilestone->milestone_id !== $catalogMilestone->id) {
+                        $milestoneData['status'] = 'pending';
+                        $milestoneData['completed_date'] = null;
+                    }
+                    $projectMilestone->update($milestoneData);
+                } else {
+                    $projectMilestone = $project->milestones()->create($milestoneData + [
+                        'created_by' => auth()->id(),
+                    ]);
+                }
+
+                $keptMilestoneIds[] = $projectMilestone->id;
+            }
+
+            $removedMilestoneIds = $existingMilestones->keys()->diff($keptMilestoneIds);
+            if ($removedMilestoneIds->isNotEmpty()) {
+                $project->milestones()->whereIn('id', $removedMilestoneIds)->delete();
+            }
+
+            $previousProgress = (int) $project->progress;
+            $progress = min(
+                (int) round((float) $project->milestones()->where('status', 'completed')->sum('percentage')),
+                100
+            );
+            $project->update(['progress' => $progress]);
+
+            if ($previousProgress !== $progress) {
+                ProjectProgress::create([
+                    'project_id' => $project->id,
+                    'progress_date' => now()->toDateString(),
+                    'progress_percentage' => $progress,
+                    'remarks' => 'Progress recalculated after milestone setup.',
                     'created_by' => auth()->id(),
                 ]);
             }
         });
+
         return redirect()
-            ->route('projects.show', $project->id)
-            ->with('success', 'Project milestones created successfully.');
+            ->route('projects.milestones.create', $project->id)
+            ->with('success', 'Project milestones updated successfully.');
     }
 
     /**
@@ -91,7 +182,7 @@ class ProjectMilestoneController extends Controller
         $project = Projects::findOrFail($projectId);
         $milestone = ProjectMilestone::where('project_id', $project->id)->findOrFail($milestoneId);
 
-        if ($request->has('status') && !$request->has('milestone_name')) {
+        if ($request->has('status') && ! $request->has('milestone_id')) {
             $validated = $request->validate([
                 'status' => ['required', 'in:pending,completed'],
             ]);
@@ -121,9 +212,10 @@ class ProjectMilestoneController extends Controller
         }
 
         $validated = $request->validate([
-            'milestone_name' => ['required', 'string', 'max:255'],
-            'percentage' => ['required', 'numeric', 'gt:0', 'lte:100']
+            'milestone_id' => ['required', 'integer', 'exists:milestones,id'],
+            'percentage' => ['required', 'numeric', 'gt:0', 'lte:100'],
         ]);
+        $catalogMilestone = Milestone::findOrFail($validated['milestone_id']);
 
         $otherPercentage = $project->milestones()
             ->where('id', '!=', $milestone->id)
@@ -139,9 +231,13 @@ class ProjectMilestoneController extends Controller
                 ]);
         }
 
-        DB::transaction(function () use ($validated, $milestone, $project) {
+        DB::transaction(function () use ($validated, $milestone, $project, $catalogMilestone) {
             $previousProgress = (int) $project->progress;
-            $milestone->update($validated);
+            $milestone->update([
+                'milestone_id' => $catalogMilestone->id,
+                'milestone_name' => $catalogMilestone->name,
+                'percentage' => $validated['percentage'],
+            ]);
             $progress = $this->recalculateProgress($project);
 
             if ($previousProgress !== $progress) {

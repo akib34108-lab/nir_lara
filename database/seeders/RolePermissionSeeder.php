@@ -47,7 +47,41 @@ class RolePermissionSeeder extends Seeder
 
             'designations' => ['list', 'create', 'edit', 'delete'],
 
+            'employee-assignments' => ['list', 'create', 'edit', 'delete'],
+
+            'site-workers' => ['list', 'create', 'edit', 'delete'],
+
+            'site-manager-assignments' => ['list', 'create', 'edit', 'delete'],
+
+            'work-schedules' => ['list', 'manage'],
+
+            'attendance' => ['list', 'create', 'edit', 'verify-project', 'correct'],
+
+            'leave' => ['list', 'create', 'edit', 'approve-project', 'approve-hr', 'override', 'manage-settings'],
+
+            'payroll' => ['list', 'create', 'edit', 'approve', 'payment-authorize', 'reports-view'],
+
+            'employee-documents' => ['list', 'create', 'download', 'delete'],
+
+            'recruitment' => ['list', 'create', 'edit', 'delete'],
+
+            'training' => ['list', 'create', 'edit'],
+
+            'safety-training' => ['list', 'create'],
+
             'projects' => ['list', 'create', 'view', 'edit', 'delete'],
+
+            'equipment' => ['list', 'create', 'view', 'edit', 'delete'],
+
+            'equipment-category' => ['list', 'create', 'edit', 'delete'],
+
+            'equipment-assignment' => ['list', 'create', 'edit', 'delete'],
+
+            'equipment-maintenance' => ['list', 'create', 'edit', 'delete'],
+
+            'equipment-fuel' => ['list', 'create', 'edit', 'delete'],
+
+            'equipment-usage' => ['list', 'create', 'edit', 'delete'],
 
             'materials' => ['list', 'create', 'view', 'edit', 'delete'],
 
@@ -141,6 +175,20 @@ class RolePermissionSeeder extends Seeder
                 'projects-list',
                 'projects-view',
                 'projects-edit',
+                'equipment-list',
+                'equipment-view',
+                'equipment-assignment-list',
+                'equipment-assignment-create',
+                'equipment-assignment-edit',
+                'equipment-assignment-delete',
+                'equipment-fuel-list',
+                'equipment-fuel-create',
+                'equipment-usage-list',
+                'equipment-usage-create',
+                'attendance-list',
+                'attendance-verify-project',
+                'leave-list',
+                'leave-approve-project',
                 'materials-list',
                 'materials-view',
                 'category-list',
@@ -197,6 +245,45 @@ class RolePermissionSeeder extends Seeder
                 'designations-create',
                 'designations-edit',
                 'designations-delete',
+                'employee-assignments-list',
+                'employee-assignments-create',
+                'employee-assignments-edit',
+                'employee-assignments-delete',
+                'site-workers-list',
+                'site-workers-create',
+                'site-workers-edit',
+                'site-workers-delete',
+                'site-manager-assignments-list',
+                'site-manager-assignments-create',
+                'site-manager-assignments-edit',
+                'site-manager-assignments-delete',
+                'work-schedules-list',
+                'work-schedules-manage',
+                'attendance-list',
+                'attendance-create',
+                'attendance-edit',
+                'attendance-correct',
+                'leave-list',
+                'leave-create',
+                'leave-edit',
+                'leave-approve-hr',
+                'leave-manage-settings',
+                'payroll-list',
+                'payroll-create',
+                'payroll-edit',
+                'employee-documents-list',
+                'employee-documents-create',
+                'employee-documents-download',
+                'employee-documents-delete',
+                'recruitment-list',
+                'recruitment-create',
+                'recruitment-edit',
+                'recruitment-delete',
+                'training-list',
+                'training-create',
+                'training-edit',
+                'safety-training-list',
+                'safety-training-create',
             ],
 
             'Client' => [

@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
@@ -9,5 +10,5 @@
 @forelse($grns as $grn)<tr><td>{{ $grn->grn_number }}</td><td>{{ $grn->purchaseOrder?->po_number ?? 'Purchase order unavailable' }}</td><td>{{ $grn->warehouse->name }}</td><td>{{ $grn->received_date->format('Y-m-d') }}</td><td><span class="badge badge-secondary">{{ $grn->status }}</span></td><td><a href="{{ route('grns.show',$grn) }}" class="btn btn-light btn-sm"><i class="ti-eye"></i></a></td></tr>
 @empty<tr><td colspan="6" class="text-center">No GRNs found.</td></tr>@endforelse
 </tbody></table></div><div class="mt-3 d-flex justify-content-center">{{ $grns->withQueryString()->links() }}</div>
-</div></div></div></div></div>
-@endsection
+</div></div></div></div>
+@include('layouts.partials.footer')

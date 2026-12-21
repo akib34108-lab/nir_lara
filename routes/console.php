@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use App\Models\InvestmentAgreement;
 use App\Services\InvestmentInstallmentScheduleService;
 
@@ -40,3 +41,5 @@ Artisan::command('investment-installments:generate-missing {--agreement=}', func
         $this->info('No active agreements are missing installment schedules.');
     }
 })->purpose('Generate schedules for active agreements that do not have installments');
+
+Schedule::command('attendance:close-day')->dailyAt('23:59')->withoutOverlapping();

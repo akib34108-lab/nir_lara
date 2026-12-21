@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 <div class="d-flex justify-content-between align-items-center mb-3"><h4 class="card-title mb-0">Material Returns</h4>@can('material-return-create')<a href="{{ route('material-returns.create') }}" class="btn btn-primary"><i class="ti-plus"></i> New Return</a>@endcan</div>
@@ -7,5 +8,5 @@
 <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Return</th><th>Type</th><th>Project/Site</th><th>Warehouse</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
 @forelse($returns as $return)<tr><td>{{ $return->return_number }}</td><td>{{ $return->return_type }}</td><td>{{ $return->project?->project_name ?: '-' }} {{ $return->site ? '/ '.$return->site : '' }}</td><td>{{ $return->warehouse->name }}</td><td>{{ $return->return_date->format('Y-m-d') }}</td><td><span class="badge badge-secondary">{{ $return->status }}</span></td><td><a href="{{ route('material-returns.show',$return) }}" class="btn btn-light btn-sm"><i class="ti-eye"></i></a></td></tr>@empty<tr><td colspan="7" class="text-center">No material returns found.</td></tr>@endforelse
 </tbody></table></div><div class="mt-3 d-flex justify-content-center">{{ $returns->withQueryString()->links() }}</div>
-</div></div></div></div></div>
-@endsection
+</div></div></div></div>
+@include('layouts.partials.footer')

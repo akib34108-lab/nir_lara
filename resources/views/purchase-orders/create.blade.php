@@ -1,7 +1,8 @@
 
-@extends('layouts.master')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 
-@section('content')
 
 <div class="content-wrapper">
     <div class="row">
@@ -408,9 +409,8 @@
             </div>
         </div>
     </div>
-</div>
 
-@endsection
+
 
 @push('scripts')
 
@@ -915,3 +915,4 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 @endpush
+@include('layouts.partials.footer')

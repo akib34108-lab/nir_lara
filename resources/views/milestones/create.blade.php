@@ -1,8 +1,8 @@
 
-@extends('layouts.master')
-
-@section('content')
-
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
+<div class="main-panel">
 <div class="content-wrapper">
 
     <div class="row">
@@ -11,13 +11,15 @@
             <div class="card">
                 <div class="card-body">
 
+                    {{-- Page Header --}}
                     <div class="row">
-
                         <div class="col-sm-8">
-                            <h4 class="card-title">Project Milestone Setup</h4>
+                            <h4 class="card-title">
+                                Project Milestone Setup
+                            </h4>
 
                             <p class="card-description">
-                                Setup milestones for {{ $project->project_name }}
+                                Setup milestones for {{ $projectKind }} {{ $project->project_name }}
                             </p>
                         </div>
 
@@ -28,21 +30,20 @@
                                     class="btn btn-primary btn-fw"
                                     id="addMilestoneBtn">
 
-                                    <i class="ti-plus"></i> Add Milestone
-
+                                    <i class="ti-plus"></i> Create Milestone Type
                                 </button>
                             @endcan
 
                         </div>
-
                     </div>
 
                     <hr>
 
+                    {{-- Milestone Form --}}
                     <form class="forms-sample"
                         method="POST"
                         id="milestoneForm"
-                        action="{{ route('projects.milestones.store', $project->id) }}">
+                        action="{{ $milestoneStoreUrl }}">
 
                         @csrf
 
@@ -50,7 +51,9 @@
                         <div class="form-group row">
 
                             <div class="col-sm-6">
-                                <label class="col-form-label">Project Code</label>
+                                <label class="col-form-label">
+                                    Project Code
+                                </label>
 
                                 <input type="text"
                                     class="form-control"
@@ -59,7 +62,9 @@
                             </div>
 
                             <div class="col-sm-6">
-                                <label class="col-form-label">Project Name</label>
+                                <label class="col-form-label">
+                                    Project Name
+                                </label>
 
                                 <input type="text"
                                     class="form-control"
@@ -83,7 +88,6 @@
                                 class="btn btn-success btn-sm">
 
                                 <i class="ti-plus"></i> Add More Milestone
-
                             </button>
 
                         </div>
@@ -97,17 +101,26 @@
                         <div id="milestoneContainer">
 
                             @php
-                                $oldMilestones = old('milestones', [
-                                    [
-                                        'milestone_name' => '',
-                                        'percentage' => ''
-                                    ]
-                                ]);
+                                $oldMilestones = old('milestones', $project->milestones->map(fn ($assignedMilestone) => [
+                                    $assignmentIdField => $assignedMilestone->id,
+                                    'milestone_id' => $assignedMilestone->milestone_id,
+                                    'percentage' => $assignedMilestone->percentage,
+                                ])->all());
+                                if (empty($oldMilestones)) {
+                                    $oldMilestones = [[
+                                        $assignmentIdField => '',
+                                        'milestone_id' => '',
+                                        'percentage' => '',
+                                    ]];
+                                }
                             @endphp
 
                             @foreach($oldMilestones as $index => $milestone)
 
                                 <div class="milestone-item border rounded p-3 mb-3">
+                                    <input type="hidden"
+                                        name="milestones[{{ $index }}][{{ $assignmentIdField }}]"
+                                        value="{{ $milestone[$assignmentIdField] ?? '' }}">
 
                                     <div class="d-flex justify-content-between mb-3">
 
@@ -120,7 +133,6 @@
                                                 class="btn btn-danger btn-sm removeMilestone">
 
                                                 <i class="ti-trash"></i> Remove
-
                                             </button>
                                         @endif
 
@@ -134,7 +146,8 @@
                                                 Milestone Name
                                             </label>
 
-                                            <select name="milestones[{{ $index }}][milestone_name]"
+                                            <select
+                                                name="milestones[{{ $index }}][milestone_id]"
                                                 class="form-control milestone-name-select"
                                                 required>
 
@@ -144,10 +157,10 @@
 
                                                 @foreach($milestones as $item)
 
-                                                    <option value="{{ $item->milestone_name }}"
-                                                        {{ ($milestone['milestone_name'] ?? '') == $item->milestone_name ? 'selected' : '' }}>
+                                                    <option value="{{ $item->id }}"
+                                                        {{ ($milestone['milestone_id'] ?? '') == $item->id ? 'selected' : '' }}>
 
-                                                        {{ $item->milestone_name }}
+                                                        {{ $item->name }}
 
                                                     </option>
 
@@ -155,7 +168,7 @@
 
                                             </select>
 
-                                            @error("milestones.$index.milestone_name")
+                                            @error("milestones.$index.milestone_id")
                                                 <small class="text-danger">
                                                     {{ $message }}
                                                 </small>
@@ -218,18 +231,17 @@
 
                         <hr>
 
+                        {{-- Buttons --}}
                         <button type="submit"
                             class="btn btn-primary mr-2">
 
                             <i class="ti-save"></i> Save Milestones
-
                         </button>
 
                         <a href="{{ route('projects.index') }}"
                             class="btn btn-light">
 
                             <i class="ti-arrow-left"></i> Cancel
-
                         </a>
 
                     </form>
@@ -250,16 +262,14 @@
 
         <input type="text"
             class="form-control new-milestone-name"
-            placeholder="Enter milestone name">
+            placeholder="Enter milestone type">
 
         <button type="button"
             class="btn btn-primary btn-sm mt-2 saveNewMilestone">
 
             Add
-
         </button>
 
-        {{-- Success Message --}}
         <div class="milestone-success-message text-success mt-2"
             style="display: none; font-size: 13px;">
 
@@ -267,12 +277,12 @@
             Milestone added successfully!
 
         </div>
+        <div class="milestone-error-message text-danger mt-2"
+            style="display: none; font-size: 13px;"></div>
 
     </div>
 
 </div>
-
-@endsection
 
 
 @push('scripts')
@@ -281,7 +291,7 @@
 
 $(document).ready(function () {
 
-    let milestoneIndex = {{ count($oldMilestones) }};
+    let milestoneIndex = {{ count($oldMilestones) ? max(array_keys($oldMilestones)) + 1 : 0 }};
 
 
     // ========================================
@@ -300,22 +310,26 @@ $(document).ready(function () {
             sanitize: false,
             trigger: 'click',
             placement: 'bottom',
-            container: 'body',
-            animation: true,
+
+            // Keep popover inside page content
+            container: '.content-wrapper',
+
+            boundary: 'viewport',
+            animation: false,
 
             content: function () {
-
                 return $('#milestonePopoverContent').html();
-
             }
 
         });
 
-        // Close Popover when clicking outside
+        // Close popover when clicking outside
         $(document).on('click', function (event) {
 
             if (
-                $(event.target).closest('#addMilestoneBtn, .popover').length === 0
+                $(event.target).closest(
+                    '#addMilestoneBtn, .popover'
+                ).length === 0
             ) {
 
                 $('#addMilestoneBtn').popover('hide');
@@ -337,18 +351,19 @@ $(document).ready(function () {
 
         let popover = button.closest('.popover');
 
-        let milestoneName = popover.find('.new-milestone-name')
+        let milestoneName = popover
+            .find('.new-milestone-name')
             .val()
             .trim();
 
-        let successMessage = popover.find('.milestone-success-message');
+        let successMessage = popover
+            .find('.milestone-success-message');
 
 
         // Empty Validation
         if (milestoneName === '') {
 
             alert('Please enter milestone name.');
-
             return;
 
         }
@@ -361,7 +376,7 @@ $(document).ready(function () {
 
             if (
                 $(this).val() &&
-                $(this).val().toLowerCase() === milestoneName.toLowerCase()
+                $(this).text().trim().toLowerCase() === milestoneName.toLowerCase()
             ) {
 
                 exists = true;
@@ -373,50 +388,53 @@ $(document).ready(function () {
 
         if (exists) {
 
-            alert('This milestone already exists.');
-
+            popover.find('.milestone-error-message')
+                .text('This milestone type already exists.')
+                .show();
             return;
 
         }
 
-
-        // Create New Option
-        let newOption = $('<option>', {
-
-            value: milestoneName,
-            text: milestoneName
-
-        });
-
-
-        // Add Option to All Existing Dropdowns
-        $('.milestone-name-select').each(function () {
-
-            $(this).append(newOption.clone());
-
-        });
-
-
-        // Select New Milestone in Last Dropdown
-        $('.milestone-name-select:last').val(milestoneName);
-
-
-        // Show Success Message
-        successMessage.show();
-
-        // Clear Input
-        popover.find('.new-milestone-name').val('');
-
-        // Disable Add Button
         button.prop('disabled', true);
+        popover.find('.milestone-error-message').hide().text('');
 
+        $.ajax({
+            url: '{{ route('milestones.catalog.store') }}',
+            method: 'POST',
+            dataType: 'json',
+            data: {
+                milestone_name: milestoneName,
+                _token: $('#milestoneForm input[name="_token"]').val()
+            }
+        }).done(function (milestone) {
+            let newOption = $('<option>', {
+                value: milestone.id,
+                text: milestone.name
+            });
 
-        // Close Popover after 1.5 seconds
-        setTimeout(function () {
+            $('.milestone-name-select').each(function () {
+                $(this).append(newOption.clone());
+            });
 
-            $('#addMilestoneBtn').popover('hide');
+            $('.milestone-name-select:last').val(String(milestone.id));
+            successMessage.show();
+            popover.find('.new-milestone-name').val('');
+            button.prop('disabled', true);
 
-        }, 1500);
+            setTimeout(function () {
+                $('#addMilestoneBtn').popover('hide');
+            }, 1500);
+        }).fail(function (xhr) {
+            let message = 'Could not save this milestone type. Please try again.';
+            let errors = xhr.responseJSON && xhr.responseJSON.errors;
+
+            if (errors && errors.milestone_name && errors.milestone_name.length) {
+                message = errors.milestone_name[0];
+            }
+
+            popover.find('.milestone-error-message').text(message).show();
+            button.prop('disabled', false);
+        });
 
     });
 
@@ -468,7 +486,8 @@ $(document).ready(function () {
                             Milestone Name
                         </label>
 
-                        <select name="milestones[${milestoneIndex}][milestone_name]"
+                        <select
+                            name="milestones[${milestoneIndex}][milestone_id]"
                             class="form-control milestone-name-select"
                             required>
 
@@ -497,6 +516,10 @@ $(document).ready(function () {
 
                 </div>
 
+                <input type="hidden"
+                    name="milestones[${milestoneIndex}][{{ $assignmentIdField }}]"
+                    value="">
+
             </div>
 
         `;
@@ -507,6 +530,8 @@ $(document).ready(function () {
         milestoneIndex++;
 
         updateMilestoneTitles();
+
+        calculatePercentage();
 
     });
 
@@ -589,11 +614,60 @@ $(document).ready(function () {
     }
 
 
+    // ========================================
     // Initial Calculation
+    // ========================================
+
+    updateMilestoneTitles();
+
     calculatePercentage();
+
+
+    // ========================================
+    // Form Validation
+    // ========================================
+
+    $('#milestoneForm').on('submit', function (e) {
+
+        let total = 0;
+
+        $('.percentage').each(function () {
+
+            total += parseFloat($(this).val()) || 0;
+
+        });
+
+        total = Math.round(total * 100) / 100;
+
+        if (total !== 100) {
+
+            e.preventDefault();
+
+            alert('Total milestone percentage must be exactly 100%.');
+
+        }
+
+    });
+
+
+    // ========================================
+    // Cleanup Popover
+    // ========================================
+
+    $(window).on('beforeunload', function () {
+
+        if (typeof $.fn.popover === 'function') {
+
+            $('#addMilestoneBtn').popover('dispose');
+
+        }
+
+    });
 
 });
 
 </script>
 
 @endpush
+
+@include('layouts.partials.footer')

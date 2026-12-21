@@ -24,6 +24,21 @@ class Projects extends Model
         return $this->hasMany(PurchaseRequest::class, 'project_id');
     }
 
+    public function equipmentAssignments()
+    {
+        return $this->hasMany(EquipmentAssignment::class, 'project_id');
+    }
+
+    public function equipmentFuelRecords()
+    {
+        return $this->hasMany(EquipmentFuelRecord::class, 'project_id');
+    }
+
+    public function equipmentUsageRecords()
+    {
+        return $this->hasMany(EquipmentUsageRecord::class, 'project_id');
+    }
+
     protected $fillable = [
         'project_code',
         'client_id',

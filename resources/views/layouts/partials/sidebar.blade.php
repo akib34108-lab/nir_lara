@@ -27,11 +27,13 @@
 
     $isAdminDashboard = $dashboardContext === 'admin';
     $isProjectManagerDashboard = $dashboardContext === 'project_manager';
+    $isHumanResourceDashboard = $dashboardContext === 'human_resource';
     $isShareholderDashboard = $dashboardContext === 'shareholder';
     $isSystemDashboard = $dashboardContext === 'system';
   @endphp
 
-  @php($isPurchaseOrderRoute = request()->routeIs('purchase-orders.*'))
+  @php($isMaterialRoute = request()->routeIs('materials.*', 'grns.*', 'inspections.*', 'material-issues.*', 'material-returns.*', 'material-reports.*'))
+  @php($isInventoryRoute = request()->routeIs('inventory.*', 'purchase-requests.*', 'purchase-orders.*', 'stock-transfers.*', 'material-consumptions.*', 'stock-adjustments.*'))
 
   <ul class="nav">
     @if($isSystemDashboard)
@@ -193,70 +195,174 @@
       @endcanany
     @endif
 
-    @if($isProjectManagerDashboard)
-      @can('clients-list')
+    @if($isProjectManagerDashboard || $isAdminDashboard)
+      @canany(['clients-list','projects-list','equipment-list','equipment-category-list','equipment-assignment-list','equipment-maintenance-list','equipment-fuel-list','equipment-usage-list'])
+      @php($isEquipmentRoute = request()->routeIs('equipment.*', 'equipment-categories.*', 'equipment-assignments.*', 'equipment-maintenance.*', 'equipment-fuel.*', 'equipment-usage-history.*'))
+      @php($isProjectsPortfolioRoute = request()->routeIs('clients.*', 'projects.*') || $isEquipmentRoute)
       <li class="nav-item">
-        <a class="nav-link" data-toggle="collapse" href="#projects-menu" aria-expanded="false" aria-controls="projects-menu">
+        <a class="nav-link {{ $isProjectsPortfolioRoute ? 'active' : '' }}" data-toggle="collapse" href="#projects-menu" aria-expanded="{{ $isProjectsPortfolioRoute ? 'true' : 'false' }}" aria-controls="projects-menu">
           <i class="icon-briefcase menu-icon"></i>
           <span class="menu-title">Projects Portfolio</span>
           <i class="menu-arrow"></i>
         </a>
-        <div class="collapse" id="projects-menu">
+        <div class="collapse {{ $isProjectsPortfolioRoute ? 'show' : '' }}" id="projects-menu">
           <ul class="nav flex-column sub-menu">
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('clients.*') ? 'active' : '' }}" href="{{ route('clients.index') }}">Clients List</a></li>
-            <li class="nav-item"> <a class="nav-link" href="{{ route('projects.index') }}">Projects</a></li>
+            @can('clients-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('clients.*') ? 'active' : '' }}" href="{{ route('clients.index') }}">Clients List</a></li>@endcan
+            @can('projects-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}" href="{{ route('projects.index') }}">Projects</a></li>@endcan
+            @canany(['equipment-list','equipment-category-list', 'equipment-assignment-list', 'equipment-maintenance-list', 'equipment-fuel-list', 'equipment-usage-list'])
+              <li class="nav-item">
+                <a class="nav-link {{ $isEquipmentRoute ? 'active' : '' }}" data-toggle="collapse" href="#equipment-management-menu" aria-expanded="{{ $isEquipmentRoute ? 'true' : 'false' }}" aria-controls="equipment-management-menu">
+                  Equipment Management <i class="menu-arrow"></i>
+                </a>
+                <div class="collapse {{ $isEquipmentRoute ? 'show' : '' }}" id="equipment-management-menu">
+                  <ul class="nav flex-column sub-menu">
+                    @can('equipment-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('equipment.*') ? 'active' : '' }}" href="{{ route('equipment.index') }}">Equipment List</a></li>@endcan
+                    @can('equipment-category-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('equipment-categories.*') ? 'active' : '' }}" href="{{ route('equipment-categories.index') }}">Equipment Category</a></li>@endcan
+                    @can('equipment-assignment-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('equipment-assignments.*') ? 'active' : '' }}" href="{{ route('equipment-assignments.index') }}">Equipment Assignment</a></li>@endcan
+                    @can('equipment-maintenance-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('equipment-maintenance.*') ? 'active' : '' }}" href="{{ route('equipment-maintenance.index') }}">Equipment Maintenance</a></li>@endcan
+                    @can('equipment-fuel-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('equipment-fuel.*') ? 'active' : '' }}" href="{{ route('equipment-fuel.index') }}">Equipment Fuel Management</a></li>@endcan
+                    @can('equipment-usage-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('equipment-usage-history.*') ? 'active' : '' }}" href="{{ route('equipment-usage-history.index') }}">Equipment Usage History</a></li>@endcan
+                  </ul>
+                </div>
+              </li>
+            @endcanany
           </ul>
         </div>
       </li>
-      @endcan
-      @canany(['materials-list', 'category-list', 'supplier-list', 'purchase-request-list', 'purchase-order-list', 'grn-list', 'inspection-list', 'inventory-list', 'material-issue-list', 'material-return-list', 'stock-transfer-list', 'consumption-list', 'stock-adjustment-list', 'material-report-view'])
-      <li class="nav-item">
-        <a class="nav-link {{ $isPurchaseOrderRoute ? 'active' : '' }}" data-toggle="collapse" href="#material-menu" aria-expanded="{{ $isPurchaseOrderRoute ? 'true' : 'false' }}" aria-controls="material-menu">
-          <i class="icon-box menu-icon"></i>
-          <span class="menu-title">Material</span>
-          <i class="menu-arrow"></i>
-        </a>
-        <div class="collapse {{ $isPurchaseOrderRoute ? 'show' : '' }}" id="material-menu">
-          <ul class="nav flex-column sub-menu">
-            @can('materials-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('materials.*') ? 'active' : '' }}" href="{{ route('materials.index') }}">Material List</a></li>
-            @endcan
-            @can('purchase-request-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('purchase-requests.*') ? 'active' : '' }}" href="{{ route('purchase-requests.index') }}">Purchase Requests</a></li>
-            @endcan
-            @can('purchase-order-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('purchase-orders.*') ? 'active' : '' }}" href="{{ route('purchase-orders.index') }}">Purchase Orders</a></li>
-            @endcan
-            @can('grn-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('grns.*') ? 'active' : '' }}" href="{{ route('grns.index') }}">Material Receiving</a></li>
-            @endcan
-            @can('inspection-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('inspections.*') ? 'active' : '' }}" href="{{ route('inspections.index') }}">Material Inspection</a></li>
-            @endcan
-            @can('inventory-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}" href="{{ route('inventory.index') }}">Material Inventory</a></li>
-            @endcan
-            @can('material-issue-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('material-issues.*') ? 'active' : '' }}" href="{{ route('material-issues.index') }}">Material Issue</a></li>
-            @endcan
-            @can('material-return-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('material-returns.*') ? 'active' : '' }}" href="{{ route('material-returns.index') }}">Material Returns</a></li>
-            @endcan
-            @can('stock-transfer-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('stock-transfers.*') ? 'active' : '' }}" href="{{ route('stock-transfers.index') }}">Stock Transfer</a></li>
-            @endcan
-            @can('consumption-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('material-consumptions.*') ? 'active' : '' }}" href="{{ route('material-consumptions.index') }}">Consumption</a></li>
-            @endcan
-            @can('stock-adjustment-list')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('stock-adjustments.*') ? 'active' : '' }}" href="{{ route('stock-adjustments.index') }}">Stock Adjustment</a></li>
-            @endcan
-            @can('material-report-view')
-            <li class="nav-item"> <a class="nav-link {{ request()->routeIs('material-reports.*') ? 'active' : '' }}" href="{{ route('material-reports.index') }}">Material Reports</a></li>
-            @endcan
-          </ul>
-        </div>
-      </li>
+      @endcanany
+    @endif
+
+    @if($isProjectManagerDashboard || $isHumanResourceDashboard || $isAdminDashboard)
+      @canany(['departments-list', 'designations-list', 'employees-list', 'employee-assignments-list', 'site-workers-list', 'site-manager-assignments-list', 'attendance-list', 'leave-list', 'payroll-list', 'employee-documents-list', 'recruitment-list', 'training-list', 'safety-training-list', 'work-schedules-list', 'leave-manage-settings'])
+        @php($isHumanResourceRoute = request()->routeIs('departments.*', 'designations.*', 'employees.*', 'employee-assignments.*', 'site-workers.*', 'site-manager-assignments.*', 'attendance.*', 'leave-requests.*', 'leave-types.*', 'payrolls.*', 'employee-documents.*', 'job-applications.*', 'trainings.*', 'safety-training-records.*', 'work-schedules.*', 'hr-settings.*'))
+        <li class="nav-item">
+          <a class="nav-link {{ $isHumanResourceRoute ? 'active' : '' }}"
+             data-toggle="collapse"
+             href="#human-resource-menu"
+             aria-expanded="{{ $isHumanResourceRoute ? 'true' : 'false' }}"
+             aria-controls="human-resource-menu">
+            <i class="ti-id-badge menu-icon"></i>
+            <span class="menu-title">Human Resource</span>
+            <i class="menu-arrow"></i>
+          </a>
+          <div class="collapse {{ $isHumanResourceRoute ? 'show' : '' }}" id="human-resource-menu">
+            <ul class="nav flex-column sub-menu">
+              @can('departments-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('departments.*') ? 'active' : '' }}" href="{{ route('departments.index') }}">Departments</a></li>
+              @endcan
+              @can('designations-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('designations.*') ? 'active' : '' }}" href="{{ route('designations.index') }}">Designations</a></li>
+              @endcan
+              @can('employees-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('employees.*') ? 'active' : '' }}" href="{{ route('employees.index') }}">Employees</a></li>
+              @endcan
+              @can('employee-assignments-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('employee-assignments.*') ? 'active' : '' }}" href="{{ route('employee-assignments.index') }}">Project Assignments</a></li>
+              @endcan
+              @can('site-workers-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('site-workers.*') ? 'active' : '' }}" href="{{ route('site-workers.index') }}">Site Workers</a></li>
+              @endcan
+              @can('site-manager-assignments-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('site-manager-assignments.*') ? 'active' : '' }}" href="{{ route('site-manager-assignments.index') }}">Site Managers</a></li>
+              @endcan
+              @can('attendance-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}" href="{{ route('attendance.index') }}">Attendance</a></li>
+              @endcan
+              @can('leave-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('leave-requests.*', 'leave-types.*') ? 'active' : '' }}" href="{{ route('leave-requests.index') }}">Leave Management</a></li>
+              @endcan
+              @can('payroll-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('payrolls.*') ? 'active' : '' }}" href="{{ route('payrolls.index') }}">Payroll</a></li>
+              @endcan
+              @can('employee-documents-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('employee-documents.*') ? 'active' : '' }}" href="{{ route('employee-documents.index') }}">Employee Documents</a></li>
+              @endcan
+              @can('recruitment-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('job-applications.*') ? 'active' : '' }}" href="{{ route('job-applications.index') }}">Recruitment</a></li>
+              @endcan
+              @can('training-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('trainings.*') ? 'active' : '' }}" href="{{ route('trainings.index') }}">Training</a></li>
+              @endcan
+              @can('safety-training-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('safety-training-records.*') ? 'active' : '' }}" href="{{ route('safety-training-records.index') }}">Safety Records</a></li>
+              @endcan
+              @canany(['work-schedules-list', 'leave-manage-settings'])
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('work-schedules.*', 'hr-settings.*') ? 'active' : '' }}" href="{{ route('work-schedules.index') }}">HR Settings</a></li>
+              @endcanany
+            </ul>
+          </div>
+        </li>
+      @endcanany
+      @canany(['materials-list', 'grn-list', 'inspection-list', 'material-issue-list', 'material-return-list', 'material-report-view'])
+        <li class="nav-item">
+          <a class="nav-link {{ $isMaterialRoute ? 'active' : '' }}"
+             data-toggle="collapse"
+             href="#material-menu"
+             aria-expanded="{{ $isMaterialRoute ? 'true' : 'false' }}"
+             aria-controls="material-menu">
+            <i class="icon-box menu-icon"></i>
+            <span class="menu-title">Material</span>
+            <i class="menu-arrow"></i>
+          </a>
+          <div class="collapse {{ $isMaterialRoute ? 'show' : '' }}" id="material-menu">
+            <ul class="nav flex-column sub-menu">
+              @can('materials-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('materials.*') ? 'active' : '' }}" href="{{ route('materials.index') }}">Material List</a></li>
+              @endcan
+              @can('grn-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('grns.*') ? 'active' : '' }}" href="{{ route('grns.index') }}">Material Receiving</a></li>
+              @endcan
+              @can('inspection-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('inspections.*') ? 'active' : '' }}" href="{{ route('inspections.index') }}">Material Inspection</a></li>
+              @endcan
+              @can('material-issue-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('material-issues.*') ? 'active' : '' }}" href="{{ route('material-issues.index') }}">Material Issue</a></li>
+              @endcan
+              @can('material-return-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('material-returns.*') ? 'active' : '' }}" href="{{ route('material-returns.index') }}">Material Returns</a></li>
+              @endcan
+              @can('material-report-view')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('material-reports.*') ? 'active' : '' }}" href="{{ route('material-reports.index') }}">Material Reports</a></li>
+              @endcan
+            </ul>
+          </div>
+        </li>
+      @endcanany
+
+      @canany(['inventory-list', 'purchase-request-list', 'purchase-order-list', 'stock-transfer-list', 'consumption-list', 'stock-adjustment-list'])
+        <li class="nav-item">
+          <a class="nav-link {{ $isInventoryRoute ? 'active' : '' }}"
+             data-toggle="collapse"
+             href="#inventory-menu"
+             aria-expanded="{{ $isInventoryRoute ? 'true' : 'false' }}"
+             aria-controls="inventory-menu">
+            <i class="ti-package menu-icon"></i>
+            <span class="menu-title">Inventory</span>
+            <i class="menu-arrow"></i>
+          </a>
+          <div class="collapse {{ $isInventoryRoute ? 'show' : '' }}" id="inventory-menu">
+            <ul class="nav flex-column sub-menu">
+              @can('inventory-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}" href="{{ route('inventory.index') }}">Material Inventory</a></li>
+              @endcan
+              @can('purchase-request-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('purchase-requests.*') ? 'active' : '' }}" href="{{ route('purchase-requests.index') }}">Purchase Requests</a></li>
+              @endcan
+              @can('purchase-order-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('purchase-orders.*') ? 'active' : '' }}" href="{{ route('purchase-orders.index') }}">Purchase Orders</a></li>
+              @endcan
+              @can('stock-transfer-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('stock-transfers.*') ? 'active' : '' }}" href="{{ route('stock-transfers.index') }}">Stock Transfer</a></li>
+              @endcan
+              @can('consumption-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('material-consumptions.*') ? 'active' : '' }}" href="{{ route('material-consumptions.index') }}">Consumption</a></li>
+              @endcan
+              @can('stock-adjustment-list')
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('stock-adjustments.*') ? 'active' : '' }}" href="{{ route('stock-adjustments.index') }}">Stock Adjustment</a></li>
+              @endcan
+            </ul>
+          </div>
+        </li>
       @endcanany
     @endif
   </ul>

@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 <div class="d-flex justify-content-between align-items-center mb-3"><h4 class="card-title mb-0">Material Consumption</h4>@can('consumption-create')<a href="{{ route('material-consumptions.create') }}" class="btn btn-primary"><i class="ti-plus"></i> Record Consumption</a>@endcan</div>
@@ -7,5 +8,5 @@
 <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Date</th><th>Project</th><th>Material</th><th>Issued</th><th>Estimated</th><th>Consumed</th><th>Wasted</th><th>Remaining</th><th></th></tr></thead><tbody>
 @forelse($consumptions as $consumption)<tr><td>{{ $consumption->consumption_date->format('Y-m-d') }}</td><td>{{ $consumption->project->project_name }}</td><td>{{ $consumption->material->name }}</td><td>{{ number_format($consumption->issued_quantity,3) }}</td><td>{{ number_format($consumption->estimated_quantity,3) }}</td><td>{{ number_format($consumption->consumed_quantity,3) }}</td><td>{{ number_format($consumption->wasted_quantity,3) }}</td><td>{{ number_format($consumption->remaining_quantity,3) }}</td><td><a href="{{ route('material-consumptions.show',$consumption) }}" class="btn btn-light btn-sm"><i class="ti-eye"></i></a></td></tr>@empty<tr><td colspan="9" class="text-center">No consumption records found.</td></tr>@endforelse
 </tbody></table></div><div class="mt-3 d-flex justify-content-center">{{ $consumptions->withQueryString()->links() }}</div>
-</div></div></div></div></div>
-@endsection
+</div></div></div></div>
+@include('layouts.partials.footer')

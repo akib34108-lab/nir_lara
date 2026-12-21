@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper">
 <div class="row"><div class="col-md-4 grid-margin"><div class="card"><div class="card-body"><p class="text-muted">Low Stock Items</p><h3>{{ $lowStockCount }}</h3><a href="{{ route('inventory.low-stock') }}">View low stock</a></div></div></div><div class="col-md-4 grid-margin"><div class="card"><div class="card-body"><p class="text-muted">Estimated Stock Value</p><h3>{{ number_format($totalStockValue,2) }}</h3></div></div></div><div class="col-md-4 grid-margin"><div class="card"><div class="card-body"><p class="text-muted">Stock Movements</p><h3>{{ \App\Models\StockTransaction::count() }}</h3><a href="{{ route('inventory.movements') }}">View history</a></div></div></div></div>
 <div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body">
@@ -19,5 +20,4 @@
 </tbody></table></div>
 <div class="mt-3 d-flex justify-content-center">{{ $inventories->withQueryString()->links() }}</div>
 </div></div></div></div>
-</div>
-@endsection
+@include('layouts.partials.footer')

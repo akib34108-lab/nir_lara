@@ -1,5 +1,6 @@
-@extends('layouts.master')
-@section('content')
+@include('layouts.partials.header')
+@include('layouts.partials.navbar')
+@include('layouts.partials.sidebar')
 <div class="content-wrapper"><div class="row"><div class="col-lg-12 grid-margin stretch-card"><div class="card"><div class="card-body">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 <h4 class="card-title">{{ $stock_transfer->transfer_number }}</h4><hr>
@@ -8,5 +9,5 @@
 @if($stock_transfer->status==='Pending')@can('stock-transfer-approve')<form method="POST" action="{{ route('stock-transfers.dispatch',$stock_transfer) }}" onsubmit="return confirm('Dispatch and reduce source stock?')">@csrf<button class="btn btn-primary">Dispatch Transfer</button></form>@endcan<form method="POST" action="{{ route('stock-transfers.cancel',$stock_transfer) }}" class="mt-2">@csrf<button class="btn btn-danger">Cancel</button></form>@endif
 @if($stock_transfer->status==='In Transit')@can('stock-transfer-receive')<form method="POST" action="{{ route('stock-transfers.receive',$stock_transfer) }}" onsubmit="return confirm('Receive and increase destination stock?')">@csrf<button class="btn btn-success">Receive Transfer</button></form>@endcan@endif
 <a href="{{ route('stock-transfers.index') }}" class="btn btn-light mt-3">Back</a>
-</div></div></div></div></div>
-@endsection
+</div></div></div></div>
+@include('layouts.partials.footer')
