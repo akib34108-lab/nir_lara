@@ -42,5 +42,4 @@
             {{ $departments->links() }}
         </div>
     </div>
-</div>
 @include('layouts.partials.footer')

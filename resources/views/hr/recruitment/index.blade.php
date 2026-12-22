@@ -33,5 +33,4 @@
             <tr><td colspan="6" class="text-center">No applications found.</td></tr>
         @endforelse
     </tbody></table></div>{{ $applications->links() }}</div></div>
-</div>
 @include('layouts.partials.footer')

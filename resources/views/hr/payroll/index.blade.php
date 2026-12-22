@@ -22,5 +22,4 @@
             <tr><td colspan="7" class="text-center">No payroll runs yet.</td></tr>
         @endforelse
     </tbody></table></div>{{ $payrollRuns->links() }}</div></div>
-</div>
 @include('layouts.partials.footer')

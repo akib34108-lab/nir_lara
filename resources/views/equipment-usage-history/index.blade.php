@@ -19,5 +19,4 @@
         </tbody></table></div>
         {{ $records->links() }}
     </div></div>
-</div>
 @include('layouts.partials.footer')

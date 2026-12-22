@@ -83,7 +83,6 @@
         @endforelse
         </tbody></table></div>{{ $attendanceDays->links() }}
     </div></div>
-</div>
 @can('attendance-create')
 <script>
     (function () {

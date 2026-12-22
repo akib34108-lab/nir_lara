@@ -14,5 +14,4 @@
         @can('equipment-fuel-edit')<a class="btn btn-outline-primary" href="{{ route('equipment-fuel.edit', $equipmentFuel) }}">Edit</a>@endcan
         <a class="btn btn-light" href="{{ route('equipment-fuel.index') }}">Back to Fuel Records</a>
     </div></div>
-</div>
 @include('layouts.partials.footer')

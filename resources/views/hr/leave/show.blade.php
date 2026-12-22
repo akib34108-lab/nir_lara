@@ -16,5 +16,4 @@
     <div class="card"><div class="card-body"><h5>Approval and Audit History</h5><div class="table-responsive"><table class="table"><thead><tr><th>Stage</th><th>Actor</th><th>Decision</th><th>Remarks</th><th>Time</th></tr></thead><tbody>
         @forelse($leaveRequest->events as $event)<tr><td>{{ ucfirst(str_replace('_', ' ', $event->stage)) }}</td><td>{{ $event->actor->name }}</td><td>{{ ucfirst($event->decision) }}</td><td>{{ $event->remarks ?: '—' }}</td><td>{{ $event->created_at->format('Y-m-d H:i') }}</td></tr>@empty<tr><td colspan="5">No approval history.</td></tr>@endforelse
     </tbody></table></div></div></div>
-</div>
 @include('layouts.partials.footer')

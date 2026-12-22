@@ -62,5 +62,4 @@
             <tr><td colspan="6" class="text-center">No leave requests found.</td></tr>
         @endforelse
     </tbody></table></div>{{ $leaveRequests->links() }}</div></div>
-</div>
 @include('layouts.partials.footer')

@@ -46,6 +46,11 @@ class HumanResourceManagementTest extends TestCase
             ->assertSee('Human Resource')
             ->assertDontSee('Projects Portfolio');
 
+        $this->actingAs($hrManager)
+            ->get(route('employees.create'))
+            ->assertOk()
+            ->assertSee('Create Employee');
+
         $this->post(route('employees.store'), [
             'first_name' => 'Nadia',
             'last_name' => 'Rahman',

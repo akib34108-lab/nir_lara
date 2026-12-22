@@ -14,5 +14,4 @@
         @can('equipment-usage-edit')<a class="btn btn-outline-primary" href="{{ route('equipment-usage-history.edit', $equipmentUsageHistory) }}">Edit</a>@endcan
         <a class="btn btn-light" href="{{ route('equipment-usage-history.index') }}">Back to Usage History</a>
     </div></div>
-</div>
 @include('layouts.partials.footer')

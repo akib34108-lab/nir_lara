@@ -4,5 +4,4 @@
 <div class="content-wrapper">
     @include('equipment.partials.alerts')
     <div class="card"><div class="card-body"><h4 class="card-title">Add Fuel Record</h4>@include('equipment-fuel.partials.form', ['equipmentFuel' => null])</div></div>
-</div>
 @include('layouts.partials.footer')

@@ -33,7 +33,6 @@
             <tr><td colspan="5" class="text-center">No worker assignments.</td></tr>
         @endforelse
     </tbody></table></div>{{ $workerAssignments->links() }}</div></div>
-</div>
 <script>
     (function () {
         var personType = document.getElementById('person-type');

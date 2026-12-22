@@ -46,5 +46,4 @@
         </tbody></table></div>
         {{ $assignments->links() }}
     </div></div>
-</div>
 @include('layouts.partials.footer')

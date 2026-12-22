@@ -7,5 +7,4 @@
         <h4 class="card-title">Assign Equipment</h4>
         @include('equipment-assignments.partials.form', ['assignment' => null])
     </div></div>
-</div>
 @include('layouts.partials.footer')

@@ -38,7 +38,6 @@
         </div></div>
     @endforeach
     {{ $trainings->links() }}
-</div>
 <script>
     document.querySelectorAll('.training-participant-form').forEach(function (form) {
         var type = form.querySelector('.participant-type');

@@ -26,7 +26,6 @@
             <tr><td colspan="6" class="text-center">No safety training records.</td></tr>
         @endforelse
     </tbody></table></div>{{ $records->links() }}</div></div>
-</div>
 <script>
     (function () {
         var type = document.getElementById('safety-person-type');

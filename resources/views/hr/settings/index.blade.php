@@ -115,7 +115,6 @@
             @endforelse
         </tbody></table></div>
     </div></div>
-</div>
 <script>
     (function () {
         var type = document.getElementById('schedule-person-type');

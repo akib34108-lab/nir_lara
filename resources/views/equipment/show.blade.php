@@ -49,5 +49,4 @@
             @forelse($usageRecords as $record)<tr><td>{{ $record->started_at->format('Y-m-d H:i') }}</td><td>{{ $record->project?->project_name ?? $record->site?->project_name ?? '—' }}</td><td>{{ number_format($record->duration_minutes / 60, 2) }} hours</td><td>{{ $record->operator?->first_name.' '.$record->operator?->last_name ?? '—' }}</td></tr>@empty<tr><td colspan="4">No usage history.</td></tr>@endforelse
         </tbody></table></div>
     </div></div>
-</div>
 @include('layouts.partials.footer')

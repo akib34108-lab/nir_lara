@@ -22,5 +22,4 @@
             <tr><td colspan="5" class="text-center">No employee documents.</td></tr>
         @endforelse
     </tbody></table></div>{{ $documents->links() }}</div></div>
-</div>
 @include('layouts.partials.footer')

@@ -33,5 +33,4 @@
         @endforelse
         </tbody></table></div>{{ $workers->links() }}
     </div></div>
-</div>
 @include('layouts.partials.footer')

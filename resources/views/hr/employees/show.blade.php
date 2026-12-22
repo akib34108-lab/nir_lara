@@ -57,5 +57,4 @@
         @endforelse
         </tbody></table></div>
     </div></div>
-</div>
 @include('layouts.partials.footer')

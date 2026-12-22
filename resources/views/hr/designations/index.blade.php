@@ -31,5 +31,4 @@
             <tr><td colspan="5" class="text-center">No designations yet.</td></tr>
         @endforelse
         </tbody></table></div>{{ $designations->links() }}</div></div>
-</div>
 @include('layouts.partials.footer')

@@ -44,5 +44,4 @@
     <div class="card"><div class="card-body"><h5>Approval and Change History</h5><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Details</th></tr></thead><tbody>
         @forelse($payroll->events as $event)<tr><td>{{ $event->created_at->format('Y-m-d H:i') }}</td><td>{{ $event->actor->name }}</td><td>{{ ucfirst(str_replace('_', ' ', $event->event_type)) }}</td><td>{{ json_encode($event->details) }}</td></tr>@empty<tr><td colspan="4">No payroll history.</td></tr>@endforelse
     </tbody></table></div></div></div>
-</div>
 @include('layouts.partials.footer')

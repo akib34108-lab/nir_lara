@@ -22,5 +22,4 @@
             <tr><td colspan="4" class="text-center">No site manager assignments.</td></tr>
         @endforelse
     </tbody></table></div>{{ $assignments->links() }}</div></div>
-</div>
 @include('layouts.partials.footer')

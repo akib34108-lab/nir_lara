@@ -33,6 +33,12 @@ class EmployeeController extends Controller
 
         return view('hr.employees.index', [
             'employees' => $employees,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('hr.employees.create', [
             'departments' => Department::where('is_active', true)->orderBy('name')->get(),
             'designations' => Designation::where('is_active', true)->orderBy('name')->get(),
         ]);

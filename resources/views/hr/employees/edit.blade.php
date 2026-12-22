@@ -27,5 +27,4 @@
             <div class="col-12"><button class="btn btn-primary">Save Changes</button> <a class="btn btn-light" href="{{ route('employees.show', $employee) }}">Cancel</a></div>
         </form>
     </div></div>
-</div>
 @include('layouts.partials.footer')

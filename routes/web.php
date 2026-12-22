@@ -513,8 +513,8 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('destroy', 'permission:designations-delete');
 
     Route::resource('employees', EmployeeController::class)
-        ->except(['create'])
         ->middlewareFor('index', 'permission:employees-list')
+        ->middlewareFor('create', 'permission:employees-create')
         ->middlewareFor('store', 'permission:employees-create')
         ->middlewareFor('show', 'permission:employees-view')
         ->middlewareFor(['edit', 'update'], 'permission:employees-edit')

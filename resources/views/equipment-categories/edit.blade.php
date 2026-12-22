@@ -7,5 +7,4 @@
         <h4 class="card-title">Edit Equipment Category</h4>
         @include('equipment-categories.partials.form', ['category' => $equipmentCategory])
     </div></div>
-</div>
 @include('layouts.partials.footer')

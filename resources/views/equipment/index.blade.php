@@ -41,5 +41,4 @@
         </table></div>
         {{ $equipment->links() }}
     </div></div>
-</div>
 @include('layouts.partials.footer')

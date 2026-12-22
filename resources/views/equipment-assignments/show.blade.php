@@ -28,5 +28,4 @@
         @endif
         <a href="{{ route('equipment-assignments.index') }}" class="btn btn-light mt-3">Back to Assignments</a>
     </div></div>
-</div>
 @include('layouts.partials.footer')
