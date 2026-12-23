@@ -5,18 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
+use App\Models\User;
+use App\Services\EmployeeCreator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeController extends Controller
 {
     public function index(Request $request): View
     {
-        $employees = Employee::with(['department', 'designation'])
+        $employees = Employee::with(['department', 'designation', 'user'])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search')->toString());
                 $query->where(function ($builder) use ($search) {
@@ -44,15 +45,53 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, EmployeeCreator $employeeCreator): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
-        $this->ensureDesignationMatchesDepartment($validated);
-        $validated['employee_code'] = $this->uniqueCode();
+        $validated = $request->validate(array_merge($employeeCreator->rules(), [
+            'create_login_account' => ['sometimes', 'boolean'],
+            'account_email' => ['exclude_unless:create_login_account,1', 'required', 'email', 'max:255', 'unique:users,email'],
+            'account_password' => ['exclude_unless:create_login_account,1', 'required', 'string', 'min:8', 'confirmed'],
+        ]));
 
-        Employee::create($validated);
+        $createLoginAccount = $request->boolean('create_login_account');
+        unset($validated['create_login_account'], $validated['account_email'], $validated['account_password']);
 
-        return redirect()->route('employees.index')->with('success', 'Employee created.');
+        $employee = DB::transaction(function () use ($validated, $request, $createLoginAccount, $employeeCreator) {
+            $employee = $employeeCreator->create($validated);
+
+            if ($createLoginAccount) {
+                $this->createUserAccount($employee, $request->string('account_email')->toString(), $request->string('account_password')->toString());
+            }
+
+            return $employee;
+        });
+
+        return redirect()->route('employees.index')->with(
+            'success',
+            $createLoginAccount ? 'Employee and login account created.' : 'Employee created.'
+        );
+    }
+
+    public function storeUserAccount(Request $request, Employee $employee): RedirectResponse
+    {
+        $validated = $request->validate([
+            'account_email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'account_password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($employee, $validated) {
+            $employee = Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail();
+
+            if ($employee->user()->exists()) {
+                throw ValidationException::withMessages([
+                    'employee' => 'This employee already has a login account.',
+                ]);
+            }
+
+            $this->createUserAccount($employee, $validated['account_email'], $validated['account_password']);
+        });
+
+        return redirect()->route('employees.show', $employee)->with('success', 'Login account created.');
     }
 
     public function show(Employee $employee): View
@@ -60,6 +99,7 @@ class EmployeeController extends Controller
         $employee->load([
             'department',
             'designation',
+            'user.roles',
             'assignments.project',
             'assignments.site',
             'documents',
@@ -79,10 +119,10 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function update(Request $request, Employee $employee): RedirectResponse
+    public function update(Request $request, Employee $employee, EmployeeCreator $employeeCreator): RedirectResponse
     {
-        $validated = $request->validate($this->rules($employee));
-        $this->ensureDesignationMatchesDepartment($validated);
+        $validated = $request->validate($employeeCreator->rules($employee));
+        $employeeCreator->ensureDesignationMatchesDepartment($validated);
         $employee->update($validated);
 
         return redirect()->route('employees.show', $employee)->with('success', 'Employee updated.');
@@ -107,46 +147,17 @@ class EmployeeController extends Controller
         return redirect()->route('employees.index')->with('success', 'Employee deleted.');
     }
 
-    private function rules(?Employee $employee = null): array
+    private function createUserAccount(Employee $employee, string $email, string $password): User
     {
-        return [
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'gender' => ['nullable', 'string', 'max:40'],
-            'date_of_birth' => ['nullable', 'date', 'before:today'],
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('employees', 'email')->ignore($employee?->id)],
-            'phone' => ['required', 'string', 'max:50'],
-            'nid_number' => ['nullable', 'string', 'max:100', Rule::unique('employees', 'nid_number')->ignore($employee?->id)],
-            'address' => ['nullable', 'string'],
-            'joining_date' => ['required', 'date'],
-            'department_id' => ['required', 'exists:departments,id'],
-            'designation_id' => ['required', 'exists:designations,id'],
-            'monthly_salary' => ['required', 'numeric', 'min:0'],
-            'overtime_hourly_rate' => ['nullable', 'numeric', 'min:0'],
-            'bank_account' => ['nullable', 'string', 'max:100'],
-            'emergency_contact' => ['nullable', 'string', 'max:100'],
-            'employment_type' => ['required', 'string', 'max:50'],
-            'status' => ['required', Rule::in(['active', 'inactive', 'terminated'])],
-        ];
-    }
+        $user = User::create([
+            'name' => trim($employee->first_name.' '.$employee->last_name),
+            'email' => $email,
+            'password' => $password,
+        ]);
 
-    private function ensureDesignationMatchesDepartment(array $validated): void
-    {
-        abort_unless(
-            Designation::whereKey($validated['designation_id'])
-                ->where('department_id', $validated['department_id'])
-                ->exists(),
-            422,
-            'The selected designation does not belong to the selected department.'
-        );
-    }
+        $employee->user()->associate($user);
+        $employee->save();
 
-    private function uniqueCode(): string
-    {
-        do {
-            $code = 'EMP-'.Str::upper(Str::random(8));
-        } while (Employee::where('employee_code', $code)->exists());
-
-        return $code;
+        return $user;
     }
 }

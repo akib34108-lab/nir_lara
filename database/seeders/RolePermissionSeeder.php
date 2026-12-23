@@ -111,6 +111,8 @@ class RolePermissionSeeder extends Seeder
 
             'material-report' => ['view', 'export'],
 
+            'reports' => ['view', 'export'],
+
             'clients' => ['list', 'create', 'view', 'edit', 'delete'],
 
             'sites' => ['list', 'create', 'view', 'edit', 'delete'],
@@ -224,6 +226,9 @@ class RolePermissionSeeder extends Seeder
                 'stock-adjustment-create',
                 'stock-adjustment-approve',
                 'material-report-view',
+                'material-report-export',
+                'reports-view',
+                'reports-export',
                 'clients-list',
                 'clients-view',
                 'milestones-create',
@@ -284,6 +289,8 @@ class RolePermissionSeeder extends Seeder
                 'training-edit',
                 'safety-training-list',
                 'safety-training-create',
+                'reports-view',
+                'reports-export',
             ],
 
             'Client' => [
@@ -305,6 +312,8 @@ class RolePermissionSeeder extends Seeder
                 'floor-plans-list',
                 'floor-plans-view',
                 'estimate-budget-list',
+                'reports-view',
+                'reports-export',
             ],
 
         ];

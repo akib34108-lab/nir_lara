@@ -42,4 +42,8 @@ Artisan::command('investment-installments:generate-missing {--agreement=}', func
     }
 })->purpose('Generate schedules for active agreements that do not have installments');
 
-Schedule::command('attendance:close-day')->dailyAt('23:59')->withoutOverlapping();
+Schedule::command('attendance:close-sessions')->everyMinute()->withoutOverlapping();
+Schedule::command('attendance:close-day')
+    ->dailyAt('23:59')
+    ->timezone(config('attendance.timezone'))
+    ->withoutOverlapping();

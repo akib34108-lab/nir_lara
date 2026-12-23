@@ -11,6 +11,10 @@
     //Active class can be hard coded directly in html file also as required
 
     function addActiveClass(element) {
+      if (element.attr('data-no-auto-active') === 'true') {
+        return;
+      }
+
       var href = element.attr('href');
       if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) {
         return;
@@ -23,10 +27,20 @@
       }
 
       var linkPath = link.pathname.replace(/\/+$/, '') || '/';
+      var targetParams = new URLSearchParams(link.search);
+      var currentParams = new URLSearchParams(window.location.search);
+      var matchesCurrentQuery = true;
+
+      targetParams.forEach(function(value, key) {
+        if (currentParams.getAll(key).indexOf(value) === -1) {
+          matchesCurrentQuery = false;
+        }
+      });
+
       var matchesCurrentPath = currentPath === linkPath ||
         (linkPath !== '/' && currentPath.indexOf(linkPath + '/') === 0);
 
-      if (matchesCurrentPath) {
+      if (matchesCurrentPath && matchesCurrentQuery) {
         element.parents('.nav-item').last().addClass('active');
         if (element.parents('.sub-menu').length) {
           element.closest('.collapse').addClass('show');

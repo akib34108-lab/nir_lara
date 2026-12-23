@@ -49,6 +49,11 @@ class Employee extends Model
         return $this->belongsTo(Designation::class);
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function assignments(): HasMany
     {
         return $this->hasMany(EmployeeAssignment::class);
@@ -82,5 +87,10 @@ class Employee extends Model
     public function equipmentUsageRecords(): HasMany
     {
         return $this->hasMany(EquipmentUsageRecord::class, 'operator_employee_id');
+    }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class);
     }
 }

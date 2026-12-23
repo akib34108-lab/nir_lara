@@ -20,7 +20,11 @@ class CloseAttendanceDay extends Command
 
     public function handle(AttendanceCalculator $calculator): int
     {
-        $date = CarbonImmutable::parse($this->argument('date') ?: today()->toDateString());
+        $timezone = config('attendance.timezone');
+        $date = CarbonImmutable::parse(
+            $this->argument('date') ?: CarbonImmutable::now($timezone)->toDateString(),
+            $timezone
+        );
         $closed = 0;
 
         $employeeAssignments = EmployeeScheduleAssignment::with(['employee', 'schedule.days'])
@@ -72,7 +76,11 @@ class CloseAttendanceDay extends Command
 
     private function isScheduledWorkday(WorkSchedule $schedule, CarbonImmutable $date): bool
     {
-        if (!$schedule->is_active || $date->lt($schedule->effective_from) || ($schedule->effective_until && $date->gt($schedule->effective_until))) {
+        if (
+            !$schedule->is_active
+            || $date->toDateString() < $schedule->effective_from->toDateString()
+            || ($schedule->effective_until && $date->toDateString() > $schedule->effective_until->toDateString())
+        ) {
             return false;
         }
 

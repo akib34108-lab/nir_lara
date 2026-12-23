@@ -18,10 +18,11 @@ class AttendanceCalculator
     {
         $ordered = $sessions->sortBy('started_at')->values();
         $workedMinutes = (int) $ordered->sum('worked_minutes');
+        $hasOpenSession = $ordered->contains(fn (AttendanceSession $session) => $session->ended_at === null);
 
-        $status = $workedMinutes >= 360
-            ? 'present'
-            : ($workedMinutes >= 240 ? 'half_day' : 'absent');
+        $status = $hasOpenSession
+            ? 'in_progress'
+            : ($workedMinutes >= 360 ? 'present' : ($workedMinutes >= 240 ? 'half_day' : 'absent'));
 
         $isScheduledDay = (bool) $schedule->days()
             ->where('weekday', $workDate->dayOfWeek)
@@ -45,10 +46,16 @@ class AttendanceCalculator
         $isLate = false;
         $isEarlyLeave = false;
         if ($ordered->isNotEmpty() && $isWorkingDay) {
-            $shiftStart = CarbonImmutable::parse($workDate->toDateString().' '.$schedule->shift_starts_at);
-            $shiftEnd = CarbonImmutable::parse($workDate->toDateString().' '.$schedule->shift_ends_at);
-            $isLate = $ordered->first()->started_at->gt($shiftStart->addMinutes((int) $schedule->late_grace_minutes));
-            $isEarlyLeave = $ordered->last()->ended_at->lt($shiftEnd->subMinutes((int) $schedule->early_grace_minutes));
+            $timezone = config('attendance.timezone');
+            $shiftStart = CarbonImmutable::parse($workDate->toDateString().' '.$schedule->shift_starts_at, $timezone);
+            $shiftEnd = CarbonImmutable::parse($workDate->toDateString().' '.$schedule->shift_ends_at, $timezone);
+            $startedAt = CarbonImmutable::parse($ordered->first()->getRawOriginal('started_at'), $timezone);
+            $isLate = $startedAt->gt($shiftStart->addMinutes((int) $schedule->late_grace_minutes));
+
+            if (!$hasOpenSession) {
+                $endedAt = CarbonImmutable::parse($ordered->last()->getRawOriginal('ended_at'), $timezone);
+                $isEarlyLeave = $endedAt->lt($shiftEnd->subMinutes((int) $schedule->early_grace_minutes));
+            }
         }
 
         return [

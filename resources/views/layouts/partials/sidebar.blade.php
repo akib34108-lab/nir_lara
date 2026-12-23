@@ -203,6 +203,15 @@
                   </a>
                 </li>
               @endcan
+              @can('reports-view')
+                @if($isAdminDashboard || $isProjectManagerDashboard)
+                  <li class="nav-item">
+                    <a class="nav-link" data-no-auto-active="true"
+                       href="{{ route('reports.index', ['category' => 'financial']) }}">Financial Reports
+                    </a>
+                  </li>
+                @endif
+              @endcan
             </ul>
           </div>
         </li>
@@ -223,10 +232,12 @@
             @can('clients-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('clients.*') ? 'active' : '' }}" href="{{ route('clients.index') }}">Clients List</a></li>@endcan
             @can('projects-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}" href="{{ route('projects.index') }}">Projects</a></li>@endcan
             @can('employee-assignments-list')<li class="nav-item"><a class="nav-link {{ request()->routeIs('employee-assignments.*') ? 'active' : '' }}" href="{{ route('employee-assignments.index') }}">Assignments</a></li>@endcan
+            @can('reports-view')<li class="nav-item"><a class="nav-link" data-no-auto-active="true" href="{{ route('reports.index', ['category' => 'project']) }}">Project Reports</a></li>@endcan
           </ul>
         </div>
       </li>
       @endcanany
+    @endif
 
     @if($isProjectManagerDashboard || $isHumanResourceDashboard || $isAdminDashboard)
       @canany(['departments-list', 'designations-list', 'employees-list', 'employee-assignments-list', 'site-workers-list', 'site-manager-assignments-list', 'employee-documents-list', 'work-schedules-list', 'leave-manage-settings'])
@@ -287,13 +298,18 @@
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('payrolls.*') ? 'active' : '' }}" href="{{ route('payrolls.index') }}">Payroll</a></li>
               @endcan
               @can('recruitment-list')
-                <li class="nav-item"><a class="nav-link {{ request()->routeIs('job-applications.*') ? 'active' : '' }}" href="{{ route('job-applications.index') }}">Recruitment</a></li>
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('job-applications.*', 'job-vacancies.*') ? 'active' : '' }}" href="{{ route('job-applications.index') }}">Recruitment</a></li>
               @endcan
               @can('training-list')
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('trainings.*') ? 'active' : '' }}" href="{{ route('trainings.index') }}">Training</a></li>
               @endcan
               @can('safety-training-list')
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('safety-training-records.*') ? 'active' : '' }}" href="{{ route('safety-training-records.index') }}">Safety Records</a></li>
+              @endcan
+              @can('reports-view')
+                @if($isAdminDashboard || $isProjectManagerDashboard)
+                  <li class="nav-item"><a class="nav-link" data-no-auto-active="true" href="{{ route('reports.index', ['category' => 'hr']) }}">HR Reports</a></li>
+                @endif
               @endcan
             </ul>
           </div>
@@ -372,6 +388,7 @@
       @endcanany
     @endif
 
+    @if($isProjectManagerDashboard || $isAdminDashboard)
      @canany(['equipment-list','equipment-category-list','equipment-assignment-list','equipment-maintenance-list','equipment-fuel-list','equipment-usage-list'])
       @php($isEquipmentRoute = request()->routeIs('equipment.*', 'equipment-categories.*', 'equipment-assignments.*', 'equipment-maintenance.*', 'equipment-fuel.*', 'equipment-usage-history.*'))
       <li class="nav-item">
@@ -392,6 +409,17 @@
         </div>
       </li>
       @endcanany
+    @endif
+
+    @if($isAdminDashboard || $isProjectManagerDashboard)
+      @can('reports-view')
+        <li class="nav-item">
+          <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
+            <i class="ti-bar-chart menu-icon"></i>
+            <span class="menu-title">Reports &amp; Analytics</span>
+          </a>
+        </li>
+      @endcan
     @endif
   </ul>
 </nav>

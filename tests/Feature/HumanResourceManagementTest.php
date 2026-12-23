@@ -71,7 +71,119 @@ class HumanResourceManagementTest extends TestCase
             'designation_id' => $designation->id,
         ]);
         $this->assertSame(1, User::count());
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('employees', 'user_id'));
+        $employee = Employee::where('first_name', 'Nadia')->firstOrFail();
+        $this->assertNull($employee->user);
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('employees', 'user_id'));
+        $this->get(route('employees.show', $employee))
+            ->assertOk()
+            ->assertSee('No login account is linked to this employee.')
+            ->assertSee('Create Login Account');
+        $this->get(route('employees.index'))->assertOk()->assertSee('No account');
+    }
+
+    public function test_employee_creation_can_create_a_linked_user_account_with_a_hashed_password(): void
+    {
+        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+        $hrManager = User::factory()->create();
+        $hrManager->assignRole('HR Manager');
+        $department = Department::create(['name' => 'Operations']);
+        $designation = Designation::create(['department_id' => $department->id, 'name' => 'Project Manager']);
+
+        $this->actingAs($hrManager)->post(route('employees.store'), [
+            'first_name' => 'Rafi',
+            'last_name' => 'Hasan',
+            'email' => 'rafi.employee@example.test',
+            'phone' => '01700000001',
+            'joining_date' => '2025-01-15',
+            'department_id' => $department->id,
+            'designation_id' => $designation->id,
+            'monthly_salary' => 50000,
+            'employment_type' => 'regular',
+            'status' => 'active',
+            'create_login_account' => '1',
+            'account_email' => 'rafi.login@example.test',
+            'account_password' => 'secure-password',
+            'account_password_confirmation' => 'secure-password',
+        ])->assertRedirect(route('employees.index'));
+
+        $employee = Employee::where('first_name', 'Rafi')->firstOrFail();
+        $user = User::where('email', 'rafi.login@example.test')->firstOrFail();
+        $this->assertSame($user->id, $employee->user_id);
+        $this->assertSame($employee->id, $user->employee->id);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('secure-password', $user->password));
+
+        $user->assignRole('Project Manager');
+        $this->assertTrue($employee->fresh('user.roles')->user->hasRole('Project Manager'));
+        $this->get(route('employees.show', $employee))
+            ->assertOk()
+            ->assertSee('rafi.login@example.test')
+            ->assertSee('Project Manager');
+    }
+
+    public function test_employee_account_can_be_created_later_and_deleting_employee_preserves_the_user(): void
+    {
+        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+        $hrManager = User::factory()->create();
+        $hrManager->assignRole('HR Manager');
+        $employee = $this->createEmployee();
+
+        $this->actingAs($hrManager)->post(route('employees.user-account.store', $employee), [
+            'account_email' => 'later.employee@example.test',
+            'account_password' => 'secure-password',
+            'account_password_confirmation' => 'secure-password',
+        ])->assertRedirect(route('employees.show', $employee));
+
+        $user = User::where('email', 'later.employee@example.test')->firstOrFail();
+        $this->assertSame($employee->id, $user->employee->id);
+        $this->assertSame(1, Employee::count());
+
+        $this->from(route('employees.show', $employee))
+            ->post(route('employees.user-account.store', $employee), [
+                'account_email' => 'second.account@example.test',
+                'account_password' => 'secure-password',
+                'account_password_confirmation' => 'secure-password',
+            ])
+            ->assertRedirect(route('employees.show', $employee))
+            ->assertSessionHasErrors('employee');
+        $this->assertSame(2, User::count());
+
+        $this->delete(route('employees.destroy', $employee))->assertRedirect(route('employees.index'));
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'email' => $user->email]);
+        $this->assertSame(0, Employee::count());
+    }
+
+    public function test_employee_login_account_rejects_duplicate_user_email_and_invalid_confirmation(): void
+    {
+        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+        $hrManager = User::factory()->create(['email' => 'existing@example.test']);
+        $hrManager->assignRole('HR Manager');
+        $department = Department::create(['name' => 'Operations']);
+        $designation = Designation::create(['department_id' => $department->id, 'name' => 'Project Manager']);
+        $data = [
+            'first_name' => 'Duplicate',
+            'last_name' => 'Email',
+            'phone' => '01700000002',
+            'joining_date' => '2025-01-15',
+            'department_id' => $department->id,
+            'designation_id' => $designation->id,
+            'monthly_salary' => 50000,
+            'employment_type' => 'regular',
+            'status' => 'active',
+            'create_login_account' => '1',
+            'account_email' => 'existing@example.test',
+            'account_password' => 'secure-password',
+            'account_password_confirmation' => 'different-password',
+        ];
+
+        $this->actingAs($hrManager)
+            ->from(route('employees.create'))
+            ->post(route('employees.store'), $data)
+            ->assertRedirect(route('employees.create'))
+            ->assertSessionHasErrors(['account_email', 'account_password']);
+
+        $this->assertSame(0, Employee::count());
+        $this->assertSame(1, User::count());
     }
 
     public function test_attendance_summary_applies_status_grace_break_and_overtime_rules(): void

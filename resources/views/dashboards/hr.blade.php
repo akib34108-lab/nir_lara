@@ -51,6 +51,31 @@
                 </a>
             </div>
         @endcan
+        @if($recruitmentSummary)
+            <div class="col-12 grid-margin">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap">
+                            <div>
+                                <h5 class="card-title">Recruitment Overview</h5>
+                                <p class="mb-0 text-muted">
+                                    {{ $recruitmentSummary['published_vacancies'] }} published vacancies ·
+                                    {{ $recruitmentSummary['application_total'] }} total applications ·
+                                    {{ $recruitmentSummary['interview_total'] }} scheduled interviews ·
+                                    {{ $recruitmentSummary['application_statuses']->get('hired', 0) }} hired
+                                </p>
+                            </div>
+                            <a class="btn btn-outline-primary mt-2 mt-md-0" href="{{ route('job-applications.index') }}">Open Recruitment</a>
+                        </div>
+                        <div class="row mt-3">
+                            @foreach(['applied' => 'Applied', 'screening' => 'Screening', 'interview' => 'Interview stage', 'offered' => 'Offered', 'hired' => 'Hired', 'rejected' => 'Rejected'] as $status => $label)
+                                <div class="col-6 col-md-2 mb-2"><span class="text-muted small">{{ $label }}</span><br><strong>{{ $recruitmentSummary['application_statuses']->get($status, 0) }}</strong></div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @include('layouts.partials.footer')

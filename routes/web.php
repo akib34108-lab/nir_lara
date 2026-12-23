@@ -48,6 +48,7 @@ use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseRequestController;
 use App\Http\Controllers\RecruitmentController;
+use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SafetyTrainingController;
 use App\Http\Controllers\SiteManagerAssignmentController;
@@ -58,6 +59,9 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TrainingController;
 use App\Http\Controllers\UserListController;
 use App\Http\Controllers\WorkScheduleController;
+use App\Models\JobApplication;
+use App\Models\JobInterview;
+use App\Models\JobVacancy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -75,7 +79,20 @@ Route::middleware(['auth'])->group(function () {
         return view('dashboards.project');
     } elseif (auth()->user()->can('employees-list')) {
         session(['dashboard_context' => 'human_resource']);
-        return view('dashboards.hr');
+        $recruitmentSummary = null;
+        if (auth()->user()->can('recruitment-list')) {
+            $recruitmentSummary = [
+                'published_vacancies' => JobVacancy::where('status', 'published')->count(),
+                'application_total' => JobApplication::count(),
+                'interview_total' => JobInterview::count(),
+                'application_statuses' => JobApplication::query()
+                    ->selectRaw('status, COUNT(*) as total')
+                    ->groupBy('status')
+                    ->pluck('total', 'status'),
+            ];
+        }
+
+        return view('dashboards.hr', compact('recruitmentSummary'));
     } elseif (auth()->user()->can('sites-list')) {
         session(['dashboard_context' => 'shareholder']);
         return view('dashboards.shareholder');
@@ -497,6 +514,28 @@ Route::middleware(['auth'])->group(function () {
     Route::get('material-reports', [MaterialReportController::class, 'index'])
         ->middleware('permission:material-report-view')
         ->name('material-reports.index');
+    Route::get('material-reports/export', [MaterialReportController::class, 'export'])
+        ->middleware('permission:material-report-export')
+        ->name('material-reports.export');
+    Route::get('material-reports/pdf', [MaterialReportController::class, 'pdf'])
+        ->middleware('permission:material-report-export')
+        ->name('material-reports.pdf');
+    Route::get('material-reports/print', [MaterialReportController::class, 'print'])
+        ->middleware('permission:material-report-view')
+        ->name('material-reports.print');
+
+    Route::get('reports', [ReportsController::class, 'index'])
+        ->middleware('permission:reports-view')
+        ->name('reports.index');
+    Route::get('reports/export', [ReportsController::class, 'export'])
+        ->middleware('permission:reports-export')
+        ->name('reports.export');
+    Route::get('reports/pdf', [ReportsController::class, 'pdf'])
+        ->middleware('permission:reports-export')
+        ->name('reports.pdf');
+    Route::get('reports/print', [ReportsController::class, 'print'])
+        ->middleware('permission:reports-view')
+        ->name('reports.print');
 
     Route::resource('departments', DepartmentController::class)
         ->only(['index', 'store', 'update', 'destroy'])
@@ -519,12 +558,16 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('show', 'permission:employees-view')
         ->middlewareFor(['edit', 'update'], 'permission:employees-edit')
         ->middlewareFor('destroy', 'permission:employees-delete');
+    Route::post('employees/{employee}/user-account', [EmployeeController::class, 'storeUserAccount'])
+        ->middleware('permission:employees-edit')
+        ->name('employees.user-account.store');
 
     Route::resource('site-workers', SiteWorkerController::class)
-        ->only(['index', 'store', 'update', 'destroy'])
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
         ->middlewareFor('index', 'permission:site-workers-list')
-        ->middlewareFor('store', 'permission:site-workers-create')
-        ->middlewareFor('update', 'permission:site-workers-edit')
+        ->middlewareFor(['create', 'store'], 'permission:site-workers-create')
+        ->middlewareFor('show', 'permission:site-workers-list')
+        ->middlewareFor(['edit', 'update'], 'permission:site-workers-edit')
         ->middlewareFor('destroy', 'permission:site-workers-delete');
 
     Route::get('employee-assignments', [EmployeeAssignmentController::class, 'index'])
@@ -545,10 +588,10 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('update', 'permission:site-manager-assignments-edit');
 
     Route::resource('work-schedules', WorkScheduleController::class)
-        ->only(['index', 'store', 'update'])
+        ->only(['index', 'create', 'store', 'update'])
         ->parameters(['work-schedules' => 'workSchedule'])
         ->middlewareFor('index', 'permission:work-schedules-list')
-        ->middlewareFor(['store', 'update'], 'permission:work-schedules-manage');
+        ->middlewareFor(['create', 'store', 'update'], 'permission:work-schedules-manage');
     Route::post('employee-schedule-assignments', [WorkScheduleController::class, 'assign'])
         ->middleware('permission:work-schedules-manage')
         ->name('employee-schedule-assignments.store');
@@ -631,8 +674,43 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:employee-documents-download')
         ->name('employee-documents.download');
 
+    Route::get('job-vacancies', [RecruitmentController::class, 'vacancies'])
+        ->middleware('permission:recruitment-list')
+        ->name('job-vacancies.index');
+    Route::get('job-vacancies/create', [RecruitmentController::class, 'createVacancy'])
+        ->middleware('permission:recruitment-create')
+        ->name('job-vacancies.create');
+    Route::post('job-vacancies', [RecruitmentController::class, 'storeVacancy'])
+        ->middleware('permission:recruitment-create')
+        ->name('job-vacancies.store');
+    Route::get('job-vacancies/{jobVacancy}', [RecruitmentController::class, 'showVacancy'])
+        ->middleware('permission:recruitment-list')
+        ->name('job-vacancies.show');
+    Route::get('job-vacancies/{jobVacancy}/edit', [RecruitmentController::class, 'editVacancy'])
+        ->middleware('permission:recruitment-edit')
+        ->name('job-vacancies.edit');
+    Route::put('job-vacancies/{jobVacancy}', [RecruitmentController::class, 'updateVacancy'])
+        ->middleware('permission:recruitment-edit')
+        ->name('job-vacancies.update');
+    Route::delete('job-vacancies/{jobVacancy}', [RecruitmentController::class, 'destroyVacancy'])
+        ->middleware('permission:recruitment-delete')
+        ->name('job-vacancies.destroy');
+
+    Route::post('job-applications/{jobApplication}/employee', [RecruitmentController::class, 'createEmployee'])
+        ->middleware('permission:recruitment-edit')
+        ->name('job-applications.employee.store');
+    Route::post('job-applications/{jobApplication}/interviews', [RecruitmentController::class, 'storeInterview'])
+        ->middleware('permission:recruitment-edit')
+        ->name('job-applications.interviews.store');
+    Route::put('job-applications/{jobApplication}/interviews/{interview}', [RecruitmentController::class, 'updateInterview'])
+        ->middleware('permission:recruitment-edit')
+        ->name('job-applications.interviews.update');
+    Route::delete('job-applications/{jobApplication}/interviews/{interview}', [RecruitmentController::class, 'destroyInterview'])
+        ->middleware('permission:recruitment-edit')
+        ->name('job-applications.interviews.destroy');
+
     Route::resource('job-applications', RecruitmentController::class)
-        ->only(['index', 'store', 'update', 'destroy'])
+        ->only(['index', 'show', 'store', 'update', 'destroy'])
         ->parameters(['job-applications' => 'jobApplication'])
         ->middlewareFor('index', 'permission:recruitment-list')
         ->middlewareFor('store', 'permission:recruitment-create')

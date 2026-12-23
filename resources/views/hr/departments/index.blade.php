@@ -21,16 +21,39 @@
                     <thead><tr><th>Department</th><th>Designations</th><th>Employees</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody>
                     @forelse($departments as $department)
-                        <tr>
-                            <td><input form="department-update-{{ $department->id }}" class="form-control mb-1" name="name" value="{{ $department->name }}" required><input form="department-update-{{ $department->id }}" class="form-control" name="description" value="{{ $department->description }}" placeholder="Description"></td>
+                        <tr data-inline-edit-row>
+                            <td>
+                                <div data-view-mode>
+                                    <div class="font-weight-bold">{{ $department->name }}</div>
+                                    <small class="text-muted">{{ $department->description ?: 'No description' }}</small>
+                                </div>
+                                <div data-edit-mode class="d-none">
+                                    <input form="department-update-{{ $department->id }}" class="form-control mb-2" name="name" value="{{ $department->name }}" aria-label="Department name" required>
+                                    <input form="department-update-{{ $department->id }}" class="form-control" name="description" value="{{ $department->description }}" aria-label="Department description" placeholder="Description">
+                                </div>
+                            </td>
                             <td>{{ $department->designations_count }}</td><td>{{ $department->employees_count }}</td>
-                            <td><select form="department-update-{{ $department->id }}" class="form-control" name="is_active"><option value="1" @selected($department->is_active)>Active</option><option value="0" @selected(!$department->is_active)>Inactive</option></select></td>
-                            <td><form id="department-update-{{ $department->id }}" method="POST" action="{{ route('departments.update', $department) }}">@csrf @method('PUT')<button class="btn btn-sm btn-success">Save</button></form>
-                                @if(!$department->designations_count && !$department->employees_count)
-                                    <form method="POST" action="{{ route('departments.destroy', $department) }}" class="d-inline" onsubmit="return confirm('Delete this department?')">
-                                        @csrf @method('DELETE') <button class="btn btn-sm btn-danger">Delete</button>
+                            <td>
+                                <span data-view-mode class="badge {{ $department->is_active ? 'badge-success' : 'badge-secondary' }}">{{ $department->is_active ? 'Active' : 'Inactive' }}</span>
+                                <select data-edit-mode form="department-update-{{ $department->id }}" class="form-control d-none" name="is_active" aria-label="Department status">
+                                    <option value="1" @selected($department->is_active)>Active</option>
+                                    <option value="0" @selected(!$department->is_active)>Inactive</option>
+                                </select>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="d-flex flex-wrap">
+                                    <button type="button" class="btn btn-sm btn-primary mr-1 mb-1" data-view-mode data-row-edit>Edit</button>
+                                    <form id="department-update-{{ $department->id }}" data-row-update method="POST" action="{{ route('departments.update', $department) }}" class="d-inline mr-1 mb-1">
+                                        @csrf @method('PUT')
+                                        <button type="submit" class="btn btn-sm btn-success d-none" data-edit-mode>Save</button>
                                     </form>
-                                @endif
+                                    <button type="button" class="btn btn-sm btn-light d-none mr-1 mb-1" data-edit-mode data-row-cancel>Cancel</button>
+                                    @if(!$department->designations_count && !$department->employees_count)
+                                        <form method="POST" action="{{ route('departments.destroy', $department) }}" class="d-inline mb-1" data-view-mode onsubmit="return confirm('Delete this department?')">
+                                            @csrf @method('DELETE') <button class="btn btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -42,4 +65,5 @@
             {{ $departments->links() }}
         </div>
     </div>
+<script src="{{ asset('assets/js/inline-row-edit.js') }}"></script>
 @include('layouts.partials.footer')

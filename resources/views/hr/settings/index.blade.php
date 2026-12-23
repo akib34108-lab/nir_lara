@@ -5,34 +5,12 @@
     @include('hr.partials.messages')
     <h4 class="mb-3">HR Settings</h4>
     <div class="card mb-4"><div class="card-body">
-        <h5>Create Effective-Dated Work Schedule</h5>
-        <form method="POST" action="{{ route('work-schedules.store') }}" class="row">
-            @csrf
-            <div class="form-group col-md-3"><label>Name</label><input class="form-control" name="name" required></div>
-            <div class="form-group col-md-2"><label>Location</label><select class="form-control" name="location_type"><option value="office">Office</option><option value="site">Construction site</option></select></div>
-            <div class="form-group col-md-2"><label>Effective from</label><input class="form-control" type="date" name="effective_from" required></div>
-            <div class="form-group col-md-2"><label>Effective until</label><input class="form-control" type="date" name="effective_until"></div>
-            <div class="form-group col-md-1"><label>Shift start</label><input class="form-control" type="time" name="shift_starts_at" required></div>
-            <div class="form-group col-md-1"><label>Shift end</label><input class="form-control" type="time" name="shift_ends_at" required></div>
-            <div class="form-group col-md-1"><label>Break (min)</label><input class="form-control" type="number" name="break_minutes" value="60" min="0" required></div>
-            <div class="form-group col-md-2"><label>Standard hours/day</label><input class="form-control" type="number" step="0.25" name="standard_daily_hours" value="8" required></div>
-            <div class="form-group col-md-2"><label>Late grace (min)</label><input class="form-control" type="number" name="late_grace_minutes" value="15" min="0" required></div>
-            <div class="form-group col-md-2"><label>Early grace (min)</label><input class="form-control" type="number" name="early_grace_minutes" value="15" min="0" required></div>
-            <div class="form-group col-md-2"><label>OT threshold (min)</label><input class="form-control" type="number" name="overtime_threshold_minutes" value="0" min="0" required></div>
-            <div class="form-group col-md-2"><label>OT round (min; 0=exact)</label><input class="form-control" type="number" name="overtime_rounding_minutes" value="0" min="0" required></div>
-            <div class="form-group col-md-2"><label>Regular OT ×</label><input class="form-control" type="number" step="0.01" name="regular_overtime_multiplier" value="2" required></div>
-            <div class="form-group col-md-2"><label>Weekly holiday OT ×</label><input class="form-control" type="number" step="0.01" name="weekly_holiday_overtime_multiplier" value="2" required></div>
-            <div class="form-group col-md-2"><label>Public holiday OT ×</label><input class="form-control" type="number" step="0.01" name="public_holiday_overtime_multiplier" value="2" required></div>
-            <div class="form-group col-12"><label>Working days</label><div class="d-flex flex-wrap">
-                @foreach([0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'] as $day => $name)
-                    <label class="mr-3"><input type="checkbox" name="days[]" value="{{ $day }}" @checked($day < 5)> {{ $name }}</label>
-                @endforeach
-            </div></div>
-            <div class="col-12"><button class="btn btn-primary">Create Schedule</button></div>
-        </form>
-    </div></div>
-    <div class="card mb-4"><div class="card-body">
-        <h5>Existing Schedules</h5>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Existing Schedules</h5>
+            @can('work-schedules-manage')
+                <a class="btn btn-primary" href="{{ route('work-schedules.create') }}"><i class="ti-plus"></i> Create Schedule</a>
+            @endcan
+        </div>
         @foreach($schedules as $schedule)
             <details class="border rounded p-3 mb-3">
                 <summary><strong>{{ $schedule->name }}</strong> — {{ ucfirst($schedule->location_type) }} — {{ $schedule->effective_from->format('Y-m-d') }} to {{ $schedule->effective_until?->format('Y-m-d') ?? 'open' }}</summary>

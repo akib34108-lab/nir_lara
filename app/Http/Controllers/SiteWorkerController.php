@@ -30,6 +30,21 @@ class SiteWorkerController extends Controller
         return view('hr.site-workers.index', compact('workers'));
     }
 
+    public function create(): View
+    {
+        return view('hr.site-workers.create');
+    }
+
+    public function show(SiteWorker $site_worker): View
+    {
+        return view('hr.site-workers.show', ['worker' => $site_worker]);
+    }
+
+    public function edit(SiteWorker $site_worker): View
+    {
+        return view('hr.site-workers.edit', ['worker' => $site_worker]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $worker = SiteWorker::create(array_merge($request->validate([
@@ -43,7 +58,7 @@ class SiteWorkerController extends Controller
             'worker_code' => $this->uniqueCode(),
         ]));
 
-        return back()->with('success', 'Site worker '.$worker->worker_code.' created.');
+        return redirect()->route('site-workers.index')->with('success', 'Site worker '.$worker->worker_code.' created.');
     }
 
     public function update(Request $request, SiteWorker $site_worker): RedirectResponse
@@ -57,7 +72,7 @@ class SiteWorkerController extends Controller
             'status' => ['required', 'in:active,inactive'],
         ]));
 
-        return back()->with('success', 'Site worker updated.');
+        return redirect()->route('site-workers.show', $site_worker)->with('success', 'Site worker updated.');
     }
 
     public function destroy(SiteWorker $site_worker): RedirectResponse
@@ -73,7 +88,7 @@ class SiteWorkerController extends Controller
 
         $site_worker->delete();
 
-        return back()->with('success', 'Site worker deleted.');
+        return redirect()->route('site-workers.index')->with('success', 'Site worker deleted.');
     }
 
     private function uniqueCode(): string

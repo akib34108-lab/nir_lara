@@ -14,7 +14,13 @@
             <div class="form-group col-md-3"><label>NID</label><input class="form-control" name="nid_number" value="{{ $employee->nid_number }}"></div>
             <div class="form-group col-md-3"><label>Date of birth</label><input class="form-control" type="date" name="date_of_birth" value="{{ optional($employee->date_of_birth)->format('Y-m-d') }}"></div>
             <div class="form-group col-md-3"><label>Joining date</label><input class="form-control" type="date" name="joining_date" value="{{ $employee->joining_date->format('Y-m-d') }}" required></div>
-            <div class="form-group col-md-3"><label>Gender</label><input class="form-control" name="gender" value="{{ $employee->gender }}"></div>
+            <div class="form-group col-md-3">
+                <label>Gender</label>
+                <select class="form-control" name="gender">
+                    <option value="Male" @selected($employee->gender === 'Male')>Male</option>
+                    <option value="Female" @selected($employee->gender === 'Female')>Female</option>
+                </select>
+            </div>
             <div class="form-group col-md-3"><label>Department</label><select class="form-control" name="department_id" required>@foreach($departments as $department)<option value="{{ $department->id }}" @selected($department->id === $employee->department_id)>{{ $department->name }}</option>@endforeach</select></div>
             <div class="form-group col-md-3"><label>Designation</label><select class="form-control" name="designation_id" required>@foreach($designations as $designation)<option value="{{ $designation->id }}" @selected($designation->id === $employee->designation_id)>{{ $designation->name }} ({{ $designation->department->name }})</option>@endforeach</select></div>
             <div class="form-group col-md-3"><label>Monthly salary</label><input class="form-control" type="number" step="0.01" min="0" name="monthly_salary" value="{{ $employee->monthly_salary }}" required></div>

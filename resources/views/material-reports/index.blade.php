@@ -13,6 +13,13 @@
 <div class="col-md-3 mb-2"><label>Warehouse</label><select name="warehouse" class="form-control"><option value="">All</option>@foreach($options['warehouses'] as $warehouse)<option value="{{ $warehouse->id }}" {{ $filters['warehouse']==$warehouse->id?'selected':'' }}>{{ $warehouse->name }}</option>@endforeach</select></div>
 <div class="col-md-3 mb-2 d-flex align-items-end"><button class="btn btn-primary mr-2"><i class="ti-filter"></i> Apply</button><a href="{{ route('material-reports.index') }}" class="btn btn-light">Reset</a></div>
 </form>
+<div class="d-flex justify-content-end mb-3">
+@can('material-report-export')
+<a class="btn btn-outline-primary btn-sm mr-2" href="{{ route('material-reports.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}"><i class="ti-file"></i> Excel</a>
+<a class="btn btn-outline-danger btn-sm mr-2" href="{{ route('material-reports.pdf', request()->query()) }}" target="_blank"><i class="ti-file"></i> PDF</a>
+@endcan
+<a class="btn btn-outline-secondary btn-sm" href="{{ route('material-reports.print', request()->query()) }}" target="_blank"><i class="ti-printer"></i> Print</a>
+</div>
 
 <div class="table-responsive">
 @if($type==='current-stock')

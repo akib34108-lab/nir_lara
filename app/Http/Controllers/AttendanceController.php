@@ -22,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -53,15 +54,21 @@ class AttendanceController extends Controller
             'workers' => SiteWorker::where('status', 'active')->orderBy('name')->get(),
             'projects' => Projects::orderBy('project_name')->get(),
             'sites' => Sites::orderBy('project_name')->get(),
+            'attendanceDate' => CarbonImmutable::now(config('attendance.timezone'))->toDateString(),
         ]);
     }
 
     public function store(Request $request, AttendanceCalculator $calculator): RedirectResponse
     {
+        if ($request->input('attendance_mode') === 'clock_in') {
+            return $this->startEmployeeAttendance($request, $calculator);
+        }
+
         $validated = $request->validate([
+            'attendance_mode' => ['sometimes', Rule::in(['manual', 'clock_in'])],
             'person_type' => ['required', Rule::in(['employee', 'worker'])],
             'person_id' => ['required', 'integer'],
-            'work_date' => ['required', 'date', 'before_or_equal:today'],
+            'work_date' => ['required', 'date'],
             'project_id' => ['nullable', 'exists:projects,id'],
             'site_id' => ['nullable', 'exists:sites,id'],
             'started_at' => ['required', 'date'],
@@ -74,9 +81,13 @@ class AttendanceController extends Controller
             return back()->withErrors(['project_id' => 'A session can belong to one project or site, not both.'])->withInput();
         }
 
-        $workDate = CarbonImmutable::parse($validated['work_date']);
-        $startedAt = CarbonImmutable::parse($validated['started_at']);
-        $endedAt = CarbonImmutable::parse($validated['ended_at']);
+        $timezone = config('attendance.timezone');
+        $workDate = CarbonImmutable::parse($validated['work_date'], $timezone);
+        if ($workDate->toDateString() > CarbonImmutable::now($timezone)->toDateString()) {
+            return back()->withErrors(['work_date' => 'Attendance cannot be recorded for a future date.'])->withInput();
+        }
+        $startedAt = CarbonImmutable::parse($validated['started_at'], $timezone);
+        $endedAt = CarbonImmutable::parse($validated['ended_at'], $timezone);
         if ($startedAt->toDateString() !== $workDate->toDateString() || $endedAt->toDateString() !== $workDate->toDateString()) {
             return back()->withErrors(['started_at' => 'Attendance sessions must start and finish on the selected work date.'])->withInput();
         }
@@ -93,7 +104,11 @@ class AttendanceController extends Controller
             return back()->withErrors(['person_id' => 'Assign an effective work schedule before recording attendance.'])->withInput();
         }
         $schedule = WorkSchedule::with('days')->findOrFail($scheduleAssignment->work_schedule_id);
-        if (!$schedule->is_active || $workDate->lt($schedule->effective_from) || ($schedule->effective_until && $workDate->gt($schedule->effective_until))) {
+        if (
+            !$schedule->is_active
+            || $workDate->toDateString() < $schedule->effective_from->toDateString()
+            || ($schedule->effective_until && $workDate->toDateString() > $schedule->effective_until->toDateString())
+        ) {
             return back()->withErrors(['work_date' => 'The assigned schedule is not effective on this work date.'])->withInput();
         }
 
@@ -120,7 +135,15 @@ class AttendanceController extends Controller
             ? ['employee_id' => $person->id, 'site_worker_id' => null]
             : ['employee_id' => null, 'site_worker_id' => $person->id];
 
-        $day = AttendanceDay::firstOrNew(array_merge($identity, ['work_date' => $workDate->toDateString()]));
+        $dayQuery = AttendanceDay::query()->whereDate('work_date', $workDate->toDateString());
+        foreach ($identity as $column => $value) {
+            $dayQuery = $value === null
+                ? $dayQuery->whereNull($column)
+                : $dayQuery->where($column, $value);
+        }
+        $day = $dayQuery->first() ?? new AttendanceDay(array_merge($identity, [
+            'work_date' => $workDate->toDateString(),
+        ]));
         if ($day->exists && $day->verification_status === 'verified') {
             return back()->withErrors(['attendance' => 'Verified attendance is locked; an HR Manager must correct it through the attendance correction workflow.'])->withInput();
         }
@@ -128,10 +151,13 @@ class AttendanceController extends Controller
             return back()->withErrors(['attendance' => 'A person can have only one effective schedule for a work date.'])->withInput();
         }
 
-        $overlap = $day->exists && $day->sessions()
-            ->where('started_at', '<', $endedAt->toDateTimeString())
-            ->where('ended_at', '>', $startedAt->toDateTimeString())
-            ->exists();
+        $overlap = $day->exists && $day->sessions()->where(function ($query) use ($startedAt, $endedAt) {
+            $query->whereNull('ended_at')
+                ->orWhere(function ($query) use ($startedAt, $endedAt) {
+                    $query->where('started_at', '<', $endedAt->toDateTimeString())
+                        ->where('ended_at', '>', $startedAt->toDateTimeString());
+                });
+        })->exists();
         if ($overlap) {
             return back()->withErrors(['started_at' => 'Attendance sessions for the same person cannot overlap.'])->withInput();
         }
@@ -166,12 +192,136 @@ class AttendanceController extends Controller
         return back()->with('success', 'Attendance session recorded.');
     }
 
+    private function startEmployeeAttendance(Request $request, AttendanceCalculator $calculator): RedirectResponse
+    {
+        $timezone = config('attendance.timezone');
+        $now = CarbonImmutable::now($timezone);
+        $validated = $request->validate([
+            'attendance_mode' => ['required', Rule::in(['clock_in'])],
+            'person_type' => ['required', Rule::in(['employee'])],
+            'person_id' => ['required', 'integer'],
+            'work_date' => ['required', 'date', Rule::in([$now->toDateString()])],
+            'project_id' => ['nullable', 'exists:projects,id'],
+            'site_id' => ['nullable', 'exists:sites,id'],
+            'remarks' => ['nullable', 'string'],
+        ]);
+
+        if (!empty($validated['project_id']) && !empty($validated['site_id'])) {
+            return back()->withErrors(['project_id' => 'A session can belong to one project or site, not both.'])->withInput();
+        }
+
+        $employee = Employee::whereKey($validated['person_id'])
+            ->where('status', 'active')
+            ->first();
+        if (!$employee) {
+            return back()->withErrors(['person_id' => 'Select an active employee.'])->withInput();
+        }
+
+        $workDate = $now->startOfDay();
+        $scheduleAssignment = $this->scheduleAssignment('employee', $employee->id, $workDate);
+        if (!$scheduleAssignment) {
+            return back()->withErrors(['person_id' => 'Assign an effective work schedule before starting attendance.'])->withInput();
+        }
+        $schedule = WorkSchedule::with('days')->findOrFail($scheduleAssignment->work_schedule_id);
+        if (
+            !$schedule->is_active
+            || $workDate->toDateString() < $schedule->effective_from->toDateString()
+            || ($schedule->effective_until && $workDate->toDateString() > $schedule->effective_until->toDateString())
+        ) {
+            return back()->withErrors(['work_date' => 'The assigned schedule is not effective today.'])->withInput();
+        }
+
+        $projectId = $validated['project_id'] ?? null;
+        $siteId = $validated['site_id'] ?? null;
+        if ($projectId || $siteId) {
+            $assigned = $this->isAssignedToTarget('employee', $employee->id, $projectId, $siteId, $workDate);
+            if (!$assigned || $schedule->location_type !== 'site') {
+                return back()->withErrors(['project_id' => 'The employee must have an active assignment to the selected project or site and use a site schedule.'])->withInput();
+            }
+        } elseif ($schedule->location_type !== 'office') {
+            return back()->withErrors(['project_id' => 'A site schedule session must be linked to an assigned project or site.'])->withInput();
+        }
+
+        $shiftEnd = CarbonImmutable::parse(
+            $workDate->toDateString().' '.$schedule->shift_ends_at,
+            $timezone
+        );
+        if (!$now->lt($shiftEnd)) {
+            return back()->withErrors(['attendance' => 'The assigned shift has already ended for today.'])->withInput();
+        }
+
+        DB::transaction(function () use ($employee, $workDate, $now, $shiftEnd, $schedule, $projectId, $siteId, $validated, $request, $calculator) {
+            $lockedEmployee = Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            if ($lockedEmployee->status !== 'active') {
+                throw ValidationException::withMessages(['person_id' => 'Select an active employee.']);
+            }
+
+            $hasOpenSession = AttendanceSession::whereNull('ended_at')
+                ->whereHas('attendanceDay', fn ($query) => $query->where('employee_id', $lockedEmployee->id))
+                ->exists();
+            if ($hasOpenSession) {
+                throw ValidationException::withMessages(['attendance' => 'This employee already has an attendance session in progress.']);
+            }
+
+            $day = AttendanceDay::where('employee_id', $lockedEmployee->id)
+                ->whereDate('work_date', $workDate->toDateString())
+                ->lockForUpdate()
+                ->first();
+            if ($day && $day->verification_status === 'verified') {
+                throw ValidationException::withMessages(['attendance' => 'Verified attendance is locked; an HR Manager must correct it through the attendance correction workflow.']);
+            }
+            if ($day && $day->work_schedule_id !== $schedule->id) {
+                throw ValidationException::withMessages(['attendance' => 'A person can have only one effective schedule for a work date.']);
+            }
+            if ($day && $day->sessions()
+                ->where('started_at', '<', $shiftEnd->toDateTimeString())
+                ->where(fn ($query) => $query->whereNull('ended_at')->orWhere('ended_at', '>', $now->toDateTimeString()))
+                ->exists()) {
+                throw ValidationException::withMessages(['attendance' => 'An attendance session already overlaps the remaining shift.']);
+            }
+
+            $day ??= new AttendanceDay();
+            if ($day->exists && ($day->sessions()->exists() || DB::table('attendance_reviews')->where('attendance_day_id', $day->id)->exists())) {
+                $day->revision++;
+            }
+            $day->fill([
+                'employee_id' => $lockedEmployee->id,
+                'site_worker_id' => null,
+                'work_schedule_id' => $schedule->id,
+                'work_date' => $workDate->toDateString(),
+            ]);
+            $day->save();
+            $day->sessions()->create([
+                'project_id' => $projectId,
+                'site_id' => $siteId,
+                'started_at' => $now->toDateTimeString(),
+                'ended_at' => null,
+                'break_minutes' => $schedule->break_minutes,
+                'worked_minutes' => 0,
+                'recorded_by' => $request->user()->id,
+                'remarks' => $validated['remarks'] ?? null,
+            ]);
+
+            $day->load('sessions');
+            $summary = $calculator->summarize($schedule, $workDate, $day->sessions);
+            $day->update(array_merge($summary, [
+                'verification_status' => $this->requiredManagerIds($day)->isNotEmpty() ? 'pending_project_review' : 'unverified',
+            ]));
+        });
+
+        return back()->with('success', 'Attendance started at '.$now->format('H:i').'. It will close automatically at '.$shiftEnd->format('H:i').'.');
+    }
+
     public function verify(Request $request, AttendanceDay $attendanceDay): RedirectResponse
     {
         $validated = $request->validate([
             'decision' => ['required', Rule::in(['approved', 'rejected'])],
             'remarks' => ['nullable', 'string'],
         ]);
+
+        if ($attendanceDay->sessions()->whereNull('ended_at')->exists()) {
+            return back()->withErrors(['attendance' => 'Attendance cannot be reviewed while a session is in progress.']);
+        }
 
         if ($request->user()->can('attendance-edit')) {
             $attendanceDay->update([

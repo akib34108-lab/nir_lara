@@ -30,6 +30,11 @@ class WorkScheduleController extends Controller
         ]);
     }
 
+    public function create(): View
+    {
+        return view('hr.settings.work-schedules.create');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate($this->scheduleRules());
@@ -44,7 +49,7 @@ class WorkScheduleController extends Controller
             $this->syncDays($schedule, $days);
         });
 
-        return back()->with('success', 'Work schedule created.');
+        return redirect()->route('work-schedules.index')->with('success', 'Work schedule created.');
     }
 
     public function update(Request $request, WorkSchedule $workSchedule): RedirectResponse
