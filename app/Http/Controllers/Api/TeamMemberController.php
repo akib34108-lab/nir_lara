@@ -10,7 +10,10 @@ class TeamMemberController extends Controller
 {
     public function index()
     {
-        $teamMembers = User::latest()->get();
+        $teamMembers = User::query()
+            ->select(['id', 'name', 'email'])
+            ->latest()
+            ->paginate(25);
 
         return TeamMemberResource::collection($teamMembers);
     }

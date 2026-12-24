@@ -6,6 +6,7 @@ use App\Models\Milestone;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectProgress;
 use App\Models\Projects;
+use App\Services\ProjectNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class ProjectMilestoneController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request, $projectId)
+    public function store(Request $request, ProjectNotificationService $notifications, $projectId)
     {
         $project = Projects::findOrFail($projectId);
         $validated = $request->validate([
@@ -97,7 +98,7 @@ class ProjectMilestoneController extends Controller
             collect($validated['milestones'])->pluck('milestone_id')
         )->get()->keyBy('id');
 
-        DB::transaction(function () use ($validated, $project, $existingMilestones, $catalogMilestones) {
+        DB::transaction(function () use ($validated, $project, $existingMilestones, $catalogMilestones, $notifications) {
             $keptMilestoneIds = [];
 
             foreach ($validated['milestones'] as $row) {
@@ -148,6 +149,7 @@ class ProjectMilestoneController extends Controller
                     'remarks' => 'Progress recalculated after milestone setup.',
                     'created_by' => auth()->id(),
                 ]);
+                $notifications->progressUpdated($project, (int) auth()->id());
             }
         });
 
@@ -177,7 +179,12 @@ class ProjectMilestoneController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $projectId, $milestoneId)
+    public function update(
+        Request $request,
+        ProjectNotificationService $notifications,
+        $projectId,
+        $milestoneId
+    )
     {
         $project = Projects::findOrFail($projectId);
         $milestone = ProjectMilestone::where('project_id', $project->id)->findOrFail($milestoneId);
@@ -187,7 +194,8 @@ class ProjectMilestoneController extends Controller
                 'status' => ['required', 'in:pending,completed'],
             ]);
 
-            DB::transaction(function () use ($validated, $milestone, $project) {
+            DB::transaction(function () use ($validated, $milestone, $project, $notifications) {
+                $previousProgress = (int) $project->progress;
                 $milestone->update([
                     'status' => $validated['status'],
                     'completed_date' => $validated['status'] === 'completed' ? now() : null,
@@ -195,15 +203,18 @@ class ProjectMilestoneController extends Controller
 
                 $progress = $this->recalculateProgress($project);
 
-                ProjectProgress::create([
-                    'project_id' => $project->id,
-                    'progress_date' => now()->toDateString(),
-                    'progress_percentage' => $progress,
-                    'remarks' => $validated['status'] === 'completed'
-                        ? 'Milestone completed: ' . $milestone->milestone_name
-                        : 'Milestone reopened: ' . $milestone->milestone_name,
-                    'created_by' => auth()->id(),
-                ]);
+                if ($previousProgress !== (int) $progress) {
+                    ProjectProgress::create([
+                        'project_id' => $project->id,
+                        'progress_date' => now()->toDateString(),
+                        'progress_percentage' => $progress,
+                        'remarks' => $validated['status'] === 'completed'
+                            ? 'Milestone completed: ' . $milestone->milestone_name
+                            : 'Milestone reopened: ' . $milestone->milestone_name,
+                        'created_by' => auth()->id(),
+                    ]);
+                    $notifications->progressUpdated($project, (int) auth()->id());
+                }
             });
 
             return redirect()
@@ -231,7 +242,7 @@ class ProjectMilestoneController extends Controller
                 ]);
         }
 
-        DB::transaction(function () use ($validated, $milestone, $project, $catalogMilestone) {
+        DB::transaction(function () use ($validated, $milestone, $project, $catalogMilestone, $notifications) {
             $previousProgress = (int) $project->progress;
             $milestone->update([
                 'milestone_id' => $catalogMilestone->id,
@@ -248,6 +259,7 @@ class ProjectMilestoneController extends Controller
                     'remarks' => 'Progress recalculated after milestone update: ' . $milestone->milestone_name,
                     'created_by' => auth()->id(),
                 ]);
+                $notifications->progressUpdated($project, (int) auth()->id());
             }
         });
 
@@ -271,12 +283,33 @@ class ProjectMilestoneController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($projectId, $milestoneId)
+    public function destroy(
+        ProjectNotificationService $notifications,
+        $projectId,
+        $milestoneId
+    )
     {
         $project = Projects::findOrFail($projectId);
         $milestone = ProjectMilestone::where('project_id', $project->id)
             ->findOrFail($milestoneId);
-        $milestone->delete();
+
+        DB::transaction(function () use ($project, $milestone, $notifications) {
+            $previousProgress = (int) $project->progress;
+            $milestone->delete();
+            $progress = $this->recalculateProgress($project);
+
+            if ($previousProgress !== (int) $progress) {
+                ProjectProgress::create([
+                    'project_id' => $project->id,
+                    'progress_date' => now()->toDateString(),
+                    'progress_percentage' => $progress,
+                    'remarks' => 'Progress recalculated after milestone deletion: '.$milestone->milestone_name,
+                    'created_by' => auth()->id(),
+                ]);
+                $notifications->progressUpdated($project, (int) auth()->id());
+            }
+        });
+
         return redirect()
             ->route('projects.show', $project->id)
             ->with('success', 'Milestone deleted successfully.');

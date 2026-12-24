@@ -91,5 +91,9 @@ class PurchaseRequestApprovalTest extends TestCase
             'status' => 'Approved',
             'approved_by' => $approver->id,
         ]);
+        $this->assertSame(
+            'Purchase request approved',
+            $requester->notifications()->sole()->data['title']
+        );
     }
 }

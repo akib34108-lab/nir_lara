@@ -121,21 +121,24 @@ class SiteMilestoneController extends Controller
         $milestone = $site->milestones()->findOrFail($siteMilestone);
 
         DB::transaction(function () use ($validated, $milestone, $site) {
+            $previousProgress = (int) $site->progress;
             $milestone->update([
                 'status' => $validated['status'],
                 'completed_date' => $validated['status'] === 'completed' ? now()->toDateString() : null,
             ]);
             $progress = $this->recalculateProgress($site);
 
-            SiteProgress::create([
-                'site_id' => $site->id,
-                'progress_date' => now()->toDateString(),
-                'progress_percentage' => $progress,
-                'remarks' => $validated['status'] === 'completed'
-                    ? 'Milestone completed: '.$milestone->milestone_name
-                    : 'Milestone reopened: '.$milestone->milestone_name,
-                'created_by' => auth()->id(),
-            ]);
+            if ($previousProgress !== $progress) {
+                SiteProgress::create([
+                    'site_id' => $site->id,
+                    'progress_date' => now()->toDateString(),
+                    'progress_percentage' => $progress,
+                    'remarks' => $validated['status'] === 'completed'
+                        ? 'Milestone completed: '.$milestone->milestone_name
+                        : 'Milestone reopened: '.$milestone->milestone_name,
+                    'created_by' => auth()->id(),
+                ]);
+            }
         });
 
         return redirect()

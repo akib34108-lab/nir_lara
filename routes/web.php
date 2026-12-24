@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SitesController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ConstructionDashboardController;
 use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\BuildingAmenityController;
 use App\Http\Controllers\FloorController;
@@ -14,6 +15,11 @@ use App\Http\Controllers\InvestmentAgreementController;
 use App\Http\Controllers\ShareholderPaymentController;
 use App\Http\Controllers\ShareholderPaymentReceiptController;
 use App\Http\Controllers\ShareholderRefundController;
+use App\Http\Controllers\ShareholderDashboardController;
+use App\Http\Controllers\SystemDashboardController;
+use App\Http\Controllers\SystemActivityLogController;
+use App\Http\Controllers\UserNotificationController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\SiteMilestoneController;
 use App\Http\Controllers\InvestmentInstallmentController;
 use App\Http\Controllers\GoodsReceivedNoteController;
@@ -26,6 +32,7 @@ use App\Http\Controllers\MaterialIssueController;
 use App\Http\Controllers\MaterialReportController;
 use App\Http\Controllers\MaterialReturnController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CompanyHolidayController;
 use App\Http\Controllers\DepartmentController;
@@ -69,14 +76,31 @@ Auth::routes();
 
 Route::middleware(['auth'])->group(function () {
 
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/search', [GlobalSearchController::class, 'index'])->name('global-search.index');
+    Route::get('/notifications', [UserNotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [UserNotificationController::class, 'markAllAsRead'])
+        ->name('notifications.read-all');
+    Route::delete('/notifications', [UserNotificationController::class, 'destroyAll'])
+        ->name('notifications.destroy-all');
+    Route::post('/notifications/{notification}/read', [UserNotificationController::class, 'markAsRead'])
+        ->name('notifications.read');
+    Route::post('/notifications/{notification}/open', [UserNotificationController::class, 'open'])
+        ->name('notifications.open');
+    Route::delete('/notifications/{notification}', [UserNotificationController::class, 'destroy'])
+        ->name('notifications.destroy');
+
     // Dashboard
-    Route::get('/', function () {
+    Route::get('/', function (
+        ShareholderDashboardController $shareholderDashboard,
+        ConstructionDashboardController $constructionDashboard,
+        SystemDashboardController $systemDashboard
+    ) {
     if (auth()->user()->can('central-view')) {
         session(['dashboard_context' => 'admin']);
         return view('dashboards.admin');
     } elseif (auth()->user()->can('projects-list')) {
-        session(['dashboard_context' => 'project_manager']);
-        return view('dashboards.project');
+        return $constructionDashboard->index();
     } elseif (auth()->user()->can('employees-list')) {
         session(['dashboard_context' => 'human_resource']);
         $recruitmentSummary = null;
@@ -94,30 +118,29 @@ Route::middleware(['auth'])->group(function () {
 
         return view('dashboards.hr', compact('recruitmentSummary'));
     } elseif (auth()->user()->can('sites-list')) {
-        session(['dashboard_context' => 'shareholder']);
-        return view('dashboards.shareholder');
+        return $shareholderDashboard->index();
     } elseif (auth()->user()->can('users-list')) {
-        session(['dashboard_context' => 'system']);
-        return view('dashboards.system');
+        return $systemDashboard->index();
     } else {
         abort(403, 'Unauthorized Access');
     }
     })->middleware('auth')->name('home');
 
-    Route::get('/cms', function () {
-        session(['dashboard_context' => 'project_manager']);
-        return view('dashboards.project');
-    })->middleware('auth')->name('projects');
+    Route::get('/cms', [ConstructionDashboardController::class, 'index'])
+        ->middleware('permission:projects-list')
+        ->name('projects');
 
-    Route::get('/shms', function () {
-        session(['dashboard_context' => 'shareholder']);
-        return view('dashboards.shareholder');
-    })->middleware('auth')->name('shareholder');
+    Route::get('/shms', [ShareholderDashboardController::class, 'index'])
+        ->middleware('permission:sites-list')
+        ->name('shareholder');
 
-    Route::get('/system', function () {
-        session(['dashboard_context' => 'system']);
-        return view('dashboards.system');
-    })->middleware('auth')->name('system');
+    Route::get('/system', [SystemDashboardController::class, 'index'])
+        ->middleware('permission:users-list')
+        ->name('system');
+
+    Route::get('/system/activity-logs', [SystemActivityLogController::class, 'index'])
+        ->middleware('permission:activity-log-list')
+        ->name('system.activity-logs.index');
 
     Route::resource('sites', SitesController::class)
         ->middlewareFor('index', 'permission:sites-list')
@@ -281,7 +304,11 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('destroy', 'permission:roles-delete');
 
     Route::resource('permissions', PermissionController::class)
-        ->except(['create', 'edit']);
+        ->except(['create', 'edit', 'show'])
+        ->middlewareFor('index', 'permission:permissions-list')
+        ->middlewareFor('store', 'permission:permissions-create')
+        ->middlewareFor('update', 'permission:permissions-edit')
+        ->middlewareFor('destroy', 'permission:permissions-delete');
 
     Route::resource('projects', ProjectsController::class)
         ->middlewareFor('index', 'permission:projects-list')

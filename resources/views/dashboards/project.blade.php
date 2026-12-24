@@ -260,7 +260,7 @@
         <div class="d-flex align-items-center">
             <span class="text-muted small">
                 <i class="mdi mdi-calendar mr-1"></i>
-                23 December 2026
+                {{ now()->format('d F Y') }}
             </span>
         </div>
     </div>
@@ -272,9 +272,9 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Total Projects</p>
-                    <h3>24</h3>
+                    <h3>{{ number_format($totalProjects) }}</h3>
                     <span class="stat-change positive">
-                        <i class="mdi mdi-trending-up"></i> 12% this year
+                        <i class="mdi mdi-domain"></i> All recorded projects
                     </span>
                 </div>
                 <div class="stat-icon icon-blue">
@@ -287,9 +287,9 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Active Projects</p>
-                    <h3>12</h3>
+                    <h3>{{ number_format($activeProjects) }}</h3>
                     <span class="stat-change positive">
-                        <i class="mdi mdi-check-circle"></i> Currently running
+                        <i class="mdi mdi-check-circle"></i> Currently active
                     </span>
                 </div>
                 <div class="stat-icon icon-green">
@@ -302,9 +302,9 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Completed Projects</p>
-                    <h3>9</h3>
+                    <h3>{{ number_format($completedProjects) }}</h3>
                     <span class="stat-change positive">
-                        <i class="mdi mdi-trending-up"></i> 3 completed recently
+                        <i class="mdi mdi-check-decagram"></i> Completed projects
                     </span>
                 </div>
                 <div class="stat-icon icon-purple">
@@ -317,9 +317,9 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>On Hold Projects</p>
-                    <h3>3</h3>
+                    <h3>{{ number_format($onHoldProjects) }}</h3>
                     <span class="stat-change negative">
-                        <i class="mdi mdi-alert-circle-outline"></i> Needs attention
+                        <i class="mdi mdi-alert-circle-outline"></i> On hold
                     </span>
                 </div>
                 <div class="stat-icon icon-orange">
@@ -336,9 +336,9 @@
         <div class="col-xl-3 col-md-6 mb-3">
             <div class="dashboard-card stat-card">
                 <div>
-                    <p>Total Clients</p>
-                    <h3>86</h3>
-                    <span class="stat-change positive">+8 new clients</span>
+                    <p>Active Clients</p>
+                    <h3>{{ number_format($activeClients) }}</h3>
+                    <span class="stat-change positive">Registered clients</span>
                 </div>
                 <div class="stat-icon icon-cyan">
                     <i class="mdi mdi-account-group-outline"></i>
@@ -350,7 +350,7 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Employees</p>
-                    <h3>48</h3>
+                    <h3>{{ number_format($activeEmployees) }}</h3>
                     <span class="stat-change positive">Active workforce</span>
                 </div>
                 <div class="stat-icon icon-blue">
@@ -362,9 +362,9 @@
         <div class="col-xl-3 col-md-6 mb-3">
             <div class="dashboard-card stat-card">
                 <div>
-                    <p>Site Workers</p>
-                    <h3>124</h3>
-                    <span class="stat-change positive">Across 12 sites</span>
+                    <p>Active Site Workers</p>
+                    <h3>{{ number_format($activeSiteWorkers) }}</h3>
+                    <span class="stat-change positive">Registered workforce</span>
                 </div>
                 <div class="stat-icon icon-orange">
                     <i class="mdi mdi-hard-hat"></i>
@@ -376,7 +376,7 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Total Suppliers</p>
-                    <h3>32</h3>
+                    <h3>{{ number_format($activeSuppliers) }}</h3>
                     <span class="stat-change positive">Registered suppliers</span>
                 </div>
                 <div class="stat-icon icon-purple">
@@ -394,24 +394,26 @@
             <div class="dashboard-card">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h4 class="section-title">Financial Overview</h4>
-                        <p class="section-subtitle">Income and expenses summary</p>
+                        <h4 class="section-title">Project Financial Overview</h4>
+                        <p class="section-subtitle">Planned budgets and project-linked procurement commitments</p>
                     </div>
-                    <span class="badge badge-light">Year 2026</span>
+                    <span class="badge badge-light">Year {{ now()->year }}</span>
                 </div>
 
                 <div class="row mb-4">
                     <div class="col-md-4 mb-3">
-                        <p class="text-muted small mb-1">Total Income</p>
-                        <h4 class="font-weight-bold text-success">৳ 2.85 Cr</h4>
+                        <p class="text-muted small mb-1">Planned Project Budget</p>
+                        <h4 class="font-weight-bold text-primary">৳ {{ number_format((float) $totalProjectBudget, 2) }}</h4>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <p class="text-muted small mb-1">Total Expenses</p>
-                        <h4 class="font-weight-bold text-danger">৳ 1.92 Cr</h4>
+                        <p class="text-muted small mb-1">Project-Linked Purchase Orders</p>
+                        <h4 class="font-weight-bold text-danger">৳ {{ number_format((float) $purchaseOrderCommitments, 2) }}</h4>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <p class="text-muted small mb-1">Net Balance</p>
-                        <h4 class="font-weight-bold text-primary">৳ 93 Lac</h4>
+                        <p class="text-muted small mb-1">Uncommitted Budget</p>
+                        <h4 class="font-weight-bold {{ $remainingBudget < 0 ? 'text-danger' : 'text-success' }}">
+                            ৳ {{ number_format((float) $remainingBudget, 2) }}
+                        </h4>
                     </div>
                 </div>
 
@@ -422,33 +424,32 @@
         <div class="col-lg-4 mb-3">
             <div class="dashboard-card">
                 <h4 class="section-title">Project Budget Overview</h4>
-                <p class="section-subtitle">Overall budget utilization</p>
+                <p class="section-subtitle">Project-linked commitments against total budgets</p>
 
                 <div class="text-center py-3">
-                    <h2 class="font-weight-bold text-primary">৳ 5.5 Cr</h2>
-                    <p class="text-muted small">Total Estimated Budget</p>
+                    <h2 class="font-weight-bold text-primary">৳ {{ number_format((float) $totalProjectBudget, 2) }}</h2>
+                    <p class="text-muted small">Total Project Budget</p>
                 </div>
 
                 <div class="budget-summary">
-                    <span class="text-muted">Actual Expenses</span>
-                    <strong>৳ 3.2 Cr</strong>
+                    <span class="text-muted">Project-Linked Purchase Orders</span>
+                    <strong>৳ {{ number_format((float) $purchaseOrderCommitments, 2) }}</strong>
                 </div>
                 <div class="progress mb-3">
-                    <div class="progress-bar bg-primary" style="width:58%"></div>
+                    <div class="progress-bar bg-primary" style="width:{{ $budgetUtilization }}%"></div>
                 </div>
 
                 <div class="budget-summary">
-                    <span class="text-muted">Remaining Budget</span>
-                    <strong class="text-success">৳ 2.3 Cr</strong>
-                </div>
-                <div class="progress">
-                    <div class="progress-bar bg-success" style="width:42%"></div>
+                    <span class="text-muted">Uncommitted Budget</span>
+                    <strong class="{{ $remainingBudget < 0 ? 'text-danger' : 'text-success' }}">
+                        ৳ {{ number_format((float) $remainingBudget, 2) }}
+                    </strong>
                 </div>
 
                 <div class="mt-4 pt-3 border-top">
                     <div class="d-flex justify-content-between">
                         <span class="text-muted small">Budget Utilization</span>
-                        <strong>58%</strong>
+                        <strong>{{ number_format($budgetUtilization, 1) }}%</strong>
                     </div>
                 </div>
             </div>
@@ -465,83 +466,53 @@
                         <h4 class="section-title">Project Progress</h4>
                         <p class="section-subtitle mb-0">Construction progress of ongoing projects</p>
                     </div>
-                    <a href="#" class="btn btn-outline-primary btn-sm">View Projects</a>
+                    <a href="{{ route('projects.index') }}" class="btn btn-outline-primary btn-sm">View Projects</a>
                 </div>
 
                 <div class="row">
 
-                    <div class="col-lg-4 mb-3">
-                        <div class="project-card">
-                            <div class="d-flex justify-content-between mb-3">
-                                <h6>Green Valley Tower</h6>
-                                <span class="project-status status-active">Active</span>
-                            </div>
-                            <p class="project-location">
-                                <i class="mdi mdi-map-marker-outline"></i>
-                                Chattogram
-                            </p>
-                            <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-muted">Overall Progress</span>
-                                <strong>75%</strong>
-                            </div>
-                            <div class="progress mb-3">
-                                <div class="progress-bar bg-success" style="width:75%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small">
-                                <span class="text-muted">Budget: ৳ 1.8 Cr</span>
-                                <span class="text-muted">12 Floors</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-4 mb-3">
-                        <div class="project-card">
-                            <div class="d-flex justify-content-between mb-3">
-                                <h6>Sky Residency</h6>
-                                <span class="project-status status-active">Active</span>
-                            </div>
-                            <p class="project-location">
-                                <i class="mdi mdi-map-marker-outline"></i>
-                                Dhaka
-                            </p>
-                            <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-muted">Overall Progress</span>
-                                <strong>55%</strong>
-                            </div>
-                            <div class="progress mb-3">
-                                <div class="progress-bar bg-info" style="width:55%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small">
-                                <span class="text-muted">Budget: ৳ 2.1 Cr</span>
-                                <span class="text-muted">10 Floors</span>
+                    @forelse ($progressProjects as $project)
+                        @php
+                            $projectStatus = $projectStatuses[(int) $project->status] ?? [
+                                'label' => 'Unknown',
+                                'class' => 'pending',
+                            ];
+                            $progress = max(0, min(100, (int) $project->progress));
+                        @endphp
+                        <div class="col-lg-4 mb-3">
+                            <div class="project-card">
+                                <div class="d-flex justify-content-between mb-3">
+                                    <h6>{{ $project->project_name }}</h6>
+                                    <span class="project-status status-{{ $projectStatus['class'] }}">
+                                        {{ $projectStatus['label'] }}
+                                    </span>
+                                </div>
+                                <p class="project-location">
+                                    <i class="mdi mdi-map-marker-outline"></i>
+                                    {{ $project->city ?: $project->site_address }}
+                                </p>
+                                <div class="d-flex justify-content-between small mb-2">
+                                    <span class="text-muted">Overall Progress</span>
+                                    <strong>{{ $progress }}%</strong>
+                                </div>
+                                <div class="progress mb-3">
+                                    <div class="progress-bar bg-success" style="width:{{ $progress }}%"></div>
+                                </div>
+                                <div class="d-flex justify-content-between small">
+                                    <span class="text-muted">
+                                        Budget: ৳ {{ number_format((float) $project->estimated_budget, 2) }}
+                                    </span>
+                                    <span class="text-muted">
+                                        Target: {{ \Illuminate\Support\Carbon::parse($project->expected_end_date)->format('d M Y') }}
+                                    </span>
+                                </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="col-lg-4 mb-3">
-                        <div class="project-card">
-                            <div class="d-flex justify-content-between mb-3">
-                                <h6>Urban Heights</h6>
-                                <span class="project-status status-pending">In Progress</span>
-                            </div>
-                            <p class="project-location">
-                                <i class="mdi mdi-map-marker-outline"></i>
-                                Chattogram
-                            </p>
-                            <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-muted">Overall Progress</span>
-                                <strong>35%</strong>
-                            </div>
-                            <div class="progress mb-3">
-                                <div class="progress-bar bg-warning" style="width:35%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small">
-                                <span class="text-muted">Budget: ৳ 1.6 Cr</span>
-                                <span class="text-muted">8 Floors</span>
-                            </div>
+                    @empty
+                        <div class="col-12">
+                            <p class="text-muted mb-0">No ongoing projects are recorded.</p>
                         </div>
-                    </div>
-
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -561,53 +532,32 @@
                             <tr>
                                 <th>Project Code</th>
                                 <th>Project Name</th>
-                                <th>Manager</th>
                                 <th>Budget</th>
                                 <th>Progress</th>
-                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>PRJ-001</td>
-                                <td class="font-weight-bold">Green Valley Tower</td>
-                                <td>Mr. Hasan</td>
-                                <td class="amount">৳ 1.8 Cr</td>
-                                <td>75%</td>
-                                <td><span class="project-status status-active">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td>PRJ-002</td>
-                                <td class="font-weight-bold">Sky Residency</td>
-                                <td>Mr. Karim</td>
-                                <td class="amount">৳ 2.1 Cr</td>
-                                <td>55%</td>
-                                <td><span class="project-status status-active">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td>PRJ-003</td>
-                                <td class="font-weight-bold">Urban Heights</td>
-                                <td>Mr. Rahman</td>
-                                <td class="amount">৳ 1.6 Cr</td>
-                                <td>35%</td>
-                                <td><span class="project-status status-pending">In Progress</span></td>
-                            </tr>
-                            <tr>
-                                <td>PRJ-004</td>
-                                <td class="font-weight-bold">Sunrise Apartments</td>
-                                <td>Mr. Alam</td>
-                                <td class="amount">৳ 95 Lac</td>
-                                <td>100%</td>
-                                <td><span class="project-status status-completed">Completed</span></td>
-                            </tr>
-                            <tr>
-                                <td>PRJ-005</td>
-                                <td class="font-weight-bold">Royal Garden</td>
-                                <td>Mr. Hasan</td>
-                                <td class="amount">৳ 1.2 Cr</td>
-                                <td>20%</td>
-                                <td><span class="project-status status-hold">On Hold</span></td>
-                            </tr>
+                            @forelse ($recentProjects as $project)
+                                @php
+                                    $projectStatus = $projectStatuses[(int) $project->status] ?? [
+                                        'label' => 'Unknown',
+                                        'class' => 'pending',
+                                    ];
+                                    $progress = max(0, min(100, (int) $project->progress));
+                                @endphp
+                                <tr>
+                                    <td>{{ $project->project_code }}</td>
+                                    <td class="font-weight-bold">{{ $project->project_name }}</td>
+                                    <td class="amount">৳ {{ number_format((float) $project->estimated_budget, 2) }}</td>
+                                    <td>{{ $progress }}%</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No projects have been recorded yet.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -617,36 +567,36 @@
         <div class="col-lg-4 mb-3">
             <div class="dashboard-card">
                 <h4 class="section-title">Today's Attendance</h4>
-                <p class="section-subtitle">Employee attendance overview</p>
+                <p class="section-subtitle">Recorded attendance for today</p>
 
                 <div class="row text-center">
                     <div class="col-6 mb-4">
-                        <div class="attendance-number text-success">42</div>
+                        <div class="attendance-number text-success">{{ number_format($presentCount) }}</div>
                         <small class="text-muted">Present</small>
                     </div>
                     <div class="col-6 mb-4">
-                        <div class="attendance-number text-danger">4</div>
+                        <div class="attendance-number text-danger">{{ number_format($absentCount) }}</div>
                         <small class="text-muted">Absent</small>
                     </div>
                     <div class="col-6">
-                        <div class="attendance-number text-warning">2</div>
+                        <div class="attendance-number text-warning">{{ number_format($lateCount) }}</div>
                         <small class="text-muted">Late</small>
                     </div>
                     <div class="col-6">
-                        <div class="attendance-number text-primary">124</div>
-                        <small class="text-muted">Site Workers</small>
+                        <div class="attendance-number text-primary">{{ number_format($activeSiteWorkers) }}</div>
+                        <small class="text-muted">Active Site Workers</small>
                     </div>
                 </div>
 
                 <hr>
 
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted small">Employee Attendance</span>
-                    <strong>87.5%</strong>
+                    <span class="text-muted small">Attendance Rate</span>
+                    <strong>{{ number_format($attendanceRate, 1) }}%</strong>
                 </div>
 
                 <div class="progress">
-                    <div class="progress-bar bg-success" style="width:87.5%"></div>
+                    <div class="progress-bar bg-success" style="width:{{ $attendanceRate }}%"></div>
                 </div>
             </div>
         </div>
@@ -667,40 +617,32 @@
                             <tr>
                                 <th>Request ID</th>
                                 <th>Project</th>
-                                <th>Material</th>
-                                <th>Amount</th>
+                                <th>Items</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>PR-1025</td>
-                                <td>Green Valley</td>
-                                <td>Rod & Cement</td>
-                                <td class="amount">৳ 4,50,000</td>
-                                <td><span class="project-status status-pending">Pending</span></td>
-                            </tr>
-                            <tr>
-                                <td>PR-1024</td>
-                                <td>Sky Residency</td>
-                                <td>Bricks</td>
-                                <td class="amount">৳ 1,20,000</td>
-                                <td><span class="project-status status-active">Approved</span></td>
-                            </tr>
-                            <tr>
-                                <td>PR-1023</td>
-                                <td>Urban Heights</td>
-                                <td>Electrical Items</td>
-                                <td class="amount">৳ 85,000</td>
-                                <td><span class="project-status status-active">Completed</span></td>
-                            </tr>
-                            <tr>
-                                <td>PR-1022</td>
-                                <td>Green Valley</td>
-                                <td>Sand</td>
-                                <td class="amount">৳ 65,000</td>
-                                <td><span class="project-status status-pending">Pending</span></td>
-                            </tr>
+                            @forelse ($recentPurchaseRequests as $request)
+                                @php
+                                    $requestStatusClass = $purchaseRequestStatusClasses[$request->status] ?? 'pending';
+                                @endphp
+                                <tr>
+                                    <td>{{ $request->request_number }}</td>
+                                    <td>{{ $request->project?->project_name ?? '—' }}</td>
+                                    <td>{{ number_format($request->items_count) }}</td>
+                                    <td>
+                                        <span class="project-status status-{{ $requestStatusClass }}">
+                                            {{ $request->status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No purchase requests have been recorded yet.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -709,44 +651,28 @@
 
         <div class="col-lg-5 mb-3">
             <div class="dashboard-card">
-                <h4 class="section-title">Upcoming Milestones</h4>
-                <p class="section-subtitle">Important project deadlines</p>
+                <h4 class="section-title">Open Milestones</h4>
+                <p class="section-subtitle">Project milestones not yet completed</p>
 
-                <div class="d-flex mb-4">
-                    <div class="milestone-date mr-3">
-                        <strong>28</strong>
-                        <span>Dec</span>
+                @forelse ($openMilestones as $milestone)
+                    <div class="d-flex mb-4">
+                        <div class="milestone-date mr-3">
+                            <strong>{{ $milestone->percentage }}%</strong>
+                            <span>weight</span>
+                        </div>
+                        <div>
+                            <h6 class="font-weight-bold mb-1">{{ $milestone->milestone_name }}</h6>
+                            <p class="text-muted small mb-1">
+                                {{ $milestone->project?->project_name ?? 'Project unavailable' }}
+                            </p>
+                            <span class="project-status status-pending">
+                                {{ \Illuminate\Support\Str::headline($milestone->status ?: 'pending') }}
+                            </span>
+                        </div>
                     </div>
-                    <div>
-                        <h6 class="font-weight-bold mb-1">Foundation Completion</h6>
-                        <p class="text-muted small mb-1">Green Valley Tower</p>
-                        <span class="project-status status-pending">Upcoming</span>
-                    </div>
-                </div>
-
-                <div class="d-flex mb-4">
-                    <div class="milestone-date mr-3">
-                        <strong>05</strong>
-                        <span>Jan</span>
-                    </div>
-                    <div>
-                        <h6 class="font-weight-bold mb-1">Floor Slab Casting</h6>
-                        <p class="text-muted small mb-1">Sky Residency</p>
-                        <span class="project-status status-pending">Upcoming</span>
-                    </div>
-                </div>
-
-                <div class="d-flex mb-4">
-                    <div class="milestone-date mr-3">
-                        <strong>12</strong>
-                        <span>Jan</span>
-                    </div>
-                    <div>
-                        <h6 class="font-weight-bold mb-1">Electrical Installation</h6>
-                        <p class="text-muted small mb-1">Urban Heights</p>
-                        <span class="project-status status-pending">Upcoming</span>
-                    </div>
-                </div>
+                @empty
+                    <p class="text-muted small mb-0">No open milestones are recorded.</p>
+                @endforelse
 
             </div>
         </div>
@@ -762,58 +688,24 @@
 
                 <div class="row">
 
-                    <div class="col-lg-3 col-md-6">
-                        <div class="activity-item">
-                            <div class="activity-icon">
-                                <i class="mdi mdi-cash-check"></i>
-                            </div>
-                            <div>
-                                <h6>Client Payment Received</h6>
-                                <p>৳ 5,00,000 received for Green Valley.</p>
-                                <small>Today, 10:30 AM</small>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-3 col-md-6">
-                        <div class="activity-item">
-                            <div class="activity-icon">
-                                <i class="mdi mdi-package-variant"></i>
-                            </div>
-                            <div>
-                                <h6>Purchase Request Created</h6>
-                                <p>New material request submitted.</p>
-                                <small>Today, 09:45 AM</small>
+                    @forelse ($activities as $activity)
+                        <div class="col-lg-3 col-md-6">
+                            <div class="activity-item">
+                                <div class="activity-icon">
+                                    <i class="mdi {{ $activity['icon'] }}"></i>
+                                </div>
+                                <div>
+                                    <h6>{{ $activity['title'] }}</h6>
+                                    <p>{{ $activity['description'] }}</p>
+                                    <small>{{ $activity['date'] ?? 'Date unavailable' }}</small>
+                                </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="col-lg-3 col-md-6">
-                        <div class="activity-item">
-                            <div class="activity-icon">
-                                <i class="mdi mdi-account-plus-outline"></i>
-                            </div>
-                            <div>
-                                <h6>New Employee Added</h6>
-                                <p>New site engineer joined the team.</p>
-                                <small>Yesterday, 04:15 PM</small>
-                            </div>
+                    @empty
+                        <div class="col-12">
+                            <p class="text-muted mb-0">No recent project, procurement or progress activity.</p>
                         </div>
-                    </div>
-
-                    <div class="col-lg-3 col-md-6">
-                        <div class="activity-item">
-                            <div class="activity-icon">
-                                <i class="mdi mdi-progress-check"></i>
-                            </div>
-                            <div>
-                                <h6>Project Progress Updated</h6>
-                                <p>Sky Residency reached 55% progress.</p>
-                                <small>Yesterday, 02:20 PM</small>
-                            </div>
-                        </div>
-                    </div>
-
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -829,18 +721,17 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(chartElement, {
             type: 'bar',
             data: {
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                labels: @json($financialChart['labels']),
                 datasets: [
                     {
-                        label: 'Income',
-                        data: [18, 22, 20, 25, 28, 24, 30, 27, 32, 29, 35, 38],
+                        label: 'Project budgets added',
+                        data: @json($financialChart['projectBudgets']),
                         backgroundColor: '#20a36b',
                         borderRadius: 5
                     },
                     {
-                        label: 'Expenses',
-                        data: [12, 15, 14, 18, 20, 17, 22, 19, 23, 21, 25, 26],
+                        label: 'Purchase order commitments',
+                        data: @json($financialChart['purchaseOrders']),
                         backgroundColor: '#3973d6',
                         borderRadius: 5
                     }
@@ -866,7 +757,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         },
                         ticks: {
                             callback: function(value) {
-                                return '৳' + value + 'L';
+                                return '৳' + (value / 100000).toFixed(1) + 'L';
                             }
                         }
                     },

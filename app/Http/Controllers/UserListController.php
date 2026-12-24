@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Services\ActivityLogger;
 use Spatie\Permission\Models\Role;
 
 class UserListController extends Controller
@@ -21,13 +22,24 @@ class UserListController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function assignRole(Request $request, User $user)
+    public function assignRole(Request $request, User $user, ActivityLogger $activityLogger)
     {
         $request->validate([
             'role' => 'required|exists:roles,name',
         ]);
 
+        $previousRoles = $user->getRoleNames()->sort()->values()->all();
         $user->syncRoles($request->role);
+        $currentRoles = $user->getRoleNames()->sort()->values()->all();
+
+        if ($previousRoles !== $currentRoles) {
+            $activityLogger->recordCustom(
+                $user,
+                'roles_updated',
+                'Roles for '.$user->name.' changed from ['.implode(', ', $previousRoles).'] to ['.implode(', ', $currentRoles).'].',
+                ['roles']
+            );
+        }
 
         return redirect()->route('users-list.index')
             ->with('success', 'Role assigned successfully.');

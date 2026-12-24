@@ -47,7 +47,17 @@
                                 <tbody>
                                     @forelse($permissions as $permission)
                                         @php
-                                            $module = explode('-', $permission->name)[0];
+                                            $permissionActions = ['list', 'view', 'create', 'edit', 'delete'];
+                                            $permissionAction = null;
+                                            $module = $permission->name;
+                                            foreach ($permissionActions as $action) {
+                                                $suffix = '-'.$action;
+                                                if (str_ends_with($permission->name, $suffix)) {
+                                                    $permissionAction = $action;
+                                                    $module = substr($permission->name, 0, -strlen($suffix));
+                                                    break;
+                                                }
+                                            }
                                         @endphp
                                         <tr>
                                             <td>
@@ -77,18 +87,20 @@
                                                         <i class="ti-more-alt"></i>
                                                     </button>
                                                     <div class="dropdown-menu dropdown-menu-right">
+                                                        @if($permissionAction !== null)
                                                         @can('permissions-edit')
                                                             <button type="button"
                                                                     class="dropdown-item edit-permission-btn"
                                                                     data-toggle="modal"
                                                                     data-target="#permissionModal"
                                                                     data-id="{{ $permission->id }}"
-                                                                    data-module="{{ explode('-', $permission->name, 2)[0] }}"
-                                                                    data-action="{{ explode('-', $permission->name, 2)[1] ?? '' }}"
+                                                                    data-module="{{ $module }}"
+                                                                    data-action="{{ $permissionAction }}"
                                                                     data-url="{{ route('permissions.update', $permission->id) }}">
                                                                 <i class="ti-pencil mr-2"></i> Edit
                                                             </button>
                                                         @endcan
+                                                        @endif
                                                         @can('permissions-delete')
                                                             <form action="{{ route('permissions.destroy', $permission->id) }}"
                                                                 method="POST"
@@ -172,6 +184,7 @@
                             <select name="action" id="action"
                                     class="form-control" required>
                                 <option value="">Select Action</option>
+                                <option value="list">List</option>
                                 <option value="view">View</option>
                                 <option value="create">Create</option>
                                 <option value="edit">Edit</option>

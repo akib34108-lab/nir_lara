@@ -34,14 +34,19 @@
         </button>
         <ul class="navbar-nav mr-lg-2">
           <li class="nav-item nav-search d-none d-lg-block">
-            <div class="input-group">
-              <div class="input-group-prepend hover-cursor" id="navbar-search-icon">
-                <span class="input-group-text" id="search">
-                  <i class="icon-search"></i>
-                </span>
+            <form method="GET" action="{{ route('global-search.index') }}" role="search">
+              <div class="input-group">
+                <div class="input-group-prepend hover-cursor">
+                  <button type="submit" class="input-group-text border-0" id="navbar-search-submit" aria-label="Search">
+                    <i class="icon-search"></i>
+                  </button>
+                </div>
+                <input type="search" name="q" class="form-control" id="navbar-search-input"
+                       value="{{ request()->routeIs('global-search.index') ? request('q') : '' }}"
+                       placeholder="Search across modules..." aria-label="Search" aria-describedby="navbar-search-submit"
+                       minlength="2" maxlength="100" required>
               </div>
-              <input type="text" class="form-control" id="navbar-search-input" placeholder="Search now" aria-label="search" aria-describedby="search">
-            </div>
+            </form>
           </li>
         </ul>
         <ul class="navbar-nav navbar-nav-right">

@@ -7,6 +7,7 @@ use App\Models\ProjectProgress;
 use App\Models\Projects;
 use App\Models\Sites;
 use App\Models\User;
+use App\Services\ProjectNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +42,7 @@ class ProjectsController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, ProjectNotificationService $notifications)
     {
         $validated = $request->validate([
             'client_id' => 'required|exists:clients,id',
@@ -60,7 +61,12 @@ class ProjectsController extends Controller
 
         ]);
 
-        $project = Projects::create($validated);
+        $project = DB::transaction(function () use ($validated, $request, $notifications) {
+            $project = Projects::create($validated);
+            $notifications->projectCreated($project, (int) $request->user()->id);
+
+            return $project;
+        });
 
         return redirect()->route('projects.index')
             ->with('success', 'Project created successfully.');
@@ -94,7 +100,7 @@ class ProjectsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Projects $project)
+    public function update(Request $request, Projects $project, ProjectNotificationService $notifications)
     {
         $validated = $request->validate([
             'client_id' => 'required|exists:clients,id',
@@ -112,9 +118,23 @@ class ProjectsController extends Controller
             'progress' => 'required|integer|min:0|max:100',
         ]);
 
-        DB::transaction(function () use ($validated, $project) {
-            $previousProgress = (int) $project->progress;
+        $actorId = (int) $request->user()->id;
+        $previousManagerId = (int) $project->project_manager_id;
+        $previousProgress = (int) $project->progress;
+
+        DB::transaction(function () use (
+            $validated,
+            $project,
+            $notifications,
+            $actorId,
+            $previousManagerId,
+            $previousProgress
+        ) {
             $project->update($validated);
+
+            if ($previousManagerId !== (int) $validated['project_manager_id']) {
+                $notifications->managerAssigned($project, $actorId);
+            }
 
             if ($previousProgress !== (int) $validated['progress']) {
                 ProjectProgress::create([
@@ -122,8 +142,9 @@ class ProjectsController extends Controller
                     'progress_date' => now()->toDateString(),
                     'progress_percentage' => $validated['progress'],
                     'remarks' => 'Progress updated from project details.',
-                    'created_by' => auth()->id(),
+                    'created_by' => $actorId,
                 ]);
+                $notifications->progressUpdated($project, $actorId);
             }
         });
 

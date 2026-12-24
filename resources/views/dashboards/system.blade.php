@@ -17,13 +17,13 @@
             </div>
 
             <div class="col-md-4 text-md-right mt-3 mt-md-0">
-                <span class="badge badge-success p-2">
-                    <i class="mdi mdi-shield-check mr-1"></i>
-                    System Secure
+                <span class="badge {{ $roleAccessConfigured ? 'badge-success' : 'badge-warning' }} p-2">
+                    <i class="mdi {{ $roleAccessConfigured ? 'mdi-shield-check' : 'mdi-alert-outline' }} mr-1"></i>
+                    {{ $roleAccessConfigured ? 'Role-Based Access Configured' : 'Access Control Needs Setup' }}
                 </span>
                 <span class="badge badge-primary p-2 ml-2">
                     <i class="mdi mdi-calendar mr-1"></i>
-                    {{ date('d M Y') }}
+                    {{ now()->format('d M Y') }}
                 </span>
             </div>
         </div>
@@ -37,8 +37,8 @@
                         <div class="d-flex justify-content-between">
                             <div>
                                 <p class="mb-2">Total Users</p>
-                                <h2 class="mb-2 font-weight-bold">248</h2>
-                                <p class="mb-0">+12 this month</p>
+                                <h2 class="mb-2 font-weight-bold">{{ number_format($userCount) }}</h2>
+                                <p class="mb-0">Registered accounts</p>
                             </div>
                             <div class="system-icon">
                                 <i class="mdi mdi-account-group"></i>
@@ -54,7 +54,7 @@
                         <div class="d-flex justify-content-between">
                             <div>
                                 <p class="mb-2">Total Roles</p>
-                                <h2 class="mb-2 font-weight-bold">12</h2>
+                                <h2 class="mb-2 font-weight-bold">{{ number_format($roleCount) }}</h2>
                                 <p class="mb-0">Configured roles</p>
                             </div>
                             <div class="system-icon">
@@ -71,7 +71,7 @@
                         <div class="d-flex justify-content-between">
                             <div>
                                 <p class="mb-2">Permissions</p>
-                                <h2 class="mb-2 font-weight-bold">86</h2>
+                                <h2 class="mb-2 font-weight-bold">{{ number_format($permissionCount) }}</h2>
                                 <p class="mb-0">Available permissions</p>
                             </div>
                             <div class="system-icon">
@@ -87,9 +87,9 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div>
-                                <p class="mb-2">Active Users</p>
-                                <h2 class="mb-2 font-weight-bold">231</h2>
-                                <p class="mb-0">93% active accounts</p>
+                                <p class="mb-2">Email Verified</p>
+                                <h2 class="mb-2 font-weight-bold">{{ number_format($verifiedUsers) }}</h2>
+                                <p class="mb-0">{{ number_format($emailVerificationRate, 1) }}% of accounts</p>
                             </div>
                             <div class="system-icon">
                                 <i class="mdi mdi-account-check"></i>
@@ -109,41 +109,39 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <div>
-                                <h4 class="card-title mb-1">User Management Overview</h4>
-                                <p class="text-muted mb-0">Account status summary</p>
+                                <h4 class="card-title mb-1">User Access Overview</h4>
+                                <p class="text-muted mb-0">Email verification and role assignment</p>
                             </div>
                             <i class="mdi mdi-account-multiple-outline overview-icon"></i>
                         </div>
 
                         <div class="row text-center">
                             <div class="col-4 border-right">
-                                <h2 class="text-primary font-weight-bold">231</h2>
-                                <p class="text-muted mb-0">Active</p>
+                                <h2 class="text-primary font-weight-bold">{{ number_format($usersWithRoles) }}</h2>
+                                <p class="text-muted mb-0">With roles</p>
                             </div>
                             <div class="col-4 border-right">
-                                <h2 class="text-warning font-weight-bold">12</h2>
-                                <p class="text-muted mb-0">Inactive</p>
+                                <h2 class="text-warning font-weight-bold">{{ number_format($usersWithoutRoles) }}</h2>
+                                <p class="text-muted mb-0">No role</p>
                             </div>
                             <div class="col-4">
-                                <h2 class="text-danger font-weight-bold">5</h2>
-                                <p class="text-muted mb-0">Suspended</p>
+                                <h2 class="text-danger font-weight-bold">{{ number_format($unverifiedUsers) }}</h2>
+                                <p class="text-muted mb-0">Unverified</p>
                             </div>
                         </div>
 
                         <hr>
 
-                        <h6 class="font-weight-bold mb-3">Account Status</h6>
+                        <h6 class="font-weight-bold mb-3">Email Verification</h6>
 
                         <div class="progress progress-lg mb-3">
-                            <div class="progress-bar bg-success" style="width:93%"></div>
-                            <div class="progress-bar bg-warning" style="width:5%"></div>
-                            <div class="progress-bar bg-danger" style="width:2%"></div>
+                            <div class="progress-bar bg-success" style="width:{{ $emailVerificationRate }}%"></div>
+                            <div class="progress-bar bg-warning" style="width:{{ $emailUnverifiedRate }}%"></div>
                         </div>
 
                         <div class="d-flex justify-content-between flex-wrap">
-                            <small><span class="text-success">●</span> Active 93%</small>
-                            <small><span class="text-warning">●</span> Inactive 5%</small>
-                            <small><span class="text-danger">●</span> Suspended 2%</small>
+                            <small><span class="text-success">●</span> Verified {{ number_format($emailVerificationRate, 1) }}%</small>
+                            <small><span class="text-warning">●</span> Unverified {{ number_format($emailUnverifiedRate, 1) }}%</small>
                         </div>
                     </div>
                 </div>
@@ -155,55 +153,21 @@
                         <h4 class="card-title">Role Distribution</h4>
                         <p class="text-muted mb-3">Users assigned to each role</p>
 
-                        <div class="role-item">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Super Admin</span>
-                                <strong>2</strong>
+                        @php($roleBarColors = ['danger', 'primary', 'info', 'warning', 'success'])
+                        @forelse ($roleDistribution as $index => $role)
+                            <div class="role-item {{ $loop->last ? 'mb-0' : '' }}">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>{{ $role['name'] }}</span>
+                                    <strong>{{ number_format($role['users']) }}</strong>
+                                </div>
+                                <div class="progress progress-md">
+                                    <div class="progress-bar bg-{{ $roleBarColors[$index % count($roleBarColors)] }}"
+                                         style="width:{{ $role['percentage'] }}%"></div>
+                                </div>
                             </div>
-                            <div class="progress progress-md">
-                                <div class="progress-bar bg-danger" style="width:15%"></div>
-                            </div>
-                        </div>
-
-                        <div class="role-item">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Admin</span>
-                                <strong>8</strong>
-                            </div>
-                            <div class="progress progress-md">
-                                <div class="progress-bar bg-primary" style="width:45%"></div>
-                            </div>
-                        </div>
-
-                        <div class="role-item">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Project Manager</span>
-                                <strong>15</strong>
-                            </div>
-                            <div class="progress progress-md">
-                                <div class="progress-bar bg-info" style="width:65%"></div>
-                            </div>
-                        </div>
-
-                        <div class="role-item">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Accountant</span>
-                                <strong>6</strong>
-                            </div>
-                            <div class="progress progress-md">
-                                <div class="progress-bar bg-warning" style="width:35%"></div>
-                            </div>
-                        </div>
-
-                        <div class="role-item mb-0">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Other Roles</span>
-                                <strong>217</strong>
-                            </div>
-                            <div class="progress progress-md">
-                                <div class="progress-bar bg-success" style="width:90%"></div>
-                            </div>
-                        </div>
+                        @empty
+                            <p class="text-muted mb-0">No roles have been configured yet.</p>
+                        @endforelse
 
                     </div>
                 </div>
@@ -221,55 +185,19 @@
                         <p class="text-muted">Permission groups configured in the system</p>
 
                         <div class="row permission-grid">
-
-                            <div class="col-6 col-md-4 mb-4">
-                                <div class="permission-box">
-                                    <i class="mdi mdi-folder-multiple text-primary"></i>
-                                    <h5>18</h5>
-                                    <small>Project</small>
+                            @forelse ($permissionGroups as $group)
+                                <div class="col-6 col-md-4 mb-4">
+                                    <div class="permission-box">
+                                        <i class="mdi {{ $group['icon'] }} text-{{ $group['color'] }}"></i>
+                                        <h5>{{ number_format($group['count']) }}</h5>
+                                        <small>{{ $group['label'] }}</small>
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div class="col-6 col-md-4 mb-4">
-                                <div class="permission-box">
-                                    <i class="mdi mdi-account-group text-info"></i>
-                                    <h5>14</h5>
-                                    <small>HR & Employee</small>
+                            @empty
+                                <div class="col-12">
+                                    <p class="text-muted mb-0">No permissions have been configured yet.</p>
                                 </div>
-                            </div>
-
-                            <div class="col-6 col-md-4 mb-4">
-                                <div class="permission-box">
-                                    <i class="mdi mdi-cash-multiple text-success"></i>
-                                    <h5>16</h5>
-                                    <small>Finance</small>
-                                </div>
-                            </div>
-
-                            <div class="col-6 col-md-4 mb-4">
-                                <div class="permission-box">
-                                    <i class="mdi mdi-warehouse text-warning"></i>
-                                    <h5>12</h5>
-                                    <small>Inventory</small>
-                                </div>
-                            </div>
-
-                            <div class="col-6 col-md-4 mb-4">
-                                <div class="permission-box">
-                                    <i class="mdi mdi-cart-outline text-danger"></i>
-                                    <h5>10</h5>
-                                    <small>Procurement</small>
-                                </div>
-                            </div>
-
-                            <div class="col-6 col-md-4 mb-4">
-                                <div class="permission-box">
-                                    <i class="mdi mdi-chart-box text-primary"></i>
-                                    <h5>16</h5>
-                                    <small>Reports</small>
-                                </div>
-                            </div>
-
+                            @endforelse
                         </div>
                     </div>
                 </div>
@@ -281,49 +209,57 @@
                         <h4 class="card-title">Quick Actions</h4>
                         <p class="text-muted">Manage system access easily</p>
 
-                        <a href="#" class="quick-action">
-                            <div class="quick-action-icon bg-primary-light">
-                                <i class="mdi mdi-account-plus text-primary"></i>
-                            </div>
-                            <div>
-                                <h6>Add New User</h6>
-                                <small>Create a system account</small>
-                            </div>
-                            <i class="mdi mdi-chevron-right ml-auto"></i>
-                        </a>
+                        @can('users-list')
+                            <a href="{{ route('users-list.index') }}" class="quick-action">
+                                <div class="quick-action-icon bg-primary-light">
+                                    <i class="mdi mdi-account-group text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6>Manage User Accounts</h6>
+                                    <small>Review accounts and assigned roles</small>
+                                </div>
+                                <i class="mdi mdi-chevron-right ml-auto"></i>
+                            </a>
+                        @endcan
 
-                        <a href="#" class="quick-action">
-                            <div class="quick-action-icon bg-info-light">
-                                <i class="mdi mdi-account-key text-info"></i>
-                            </div>
-                            <div>
-                                <h6>Create New Role</h6>
-                                <small>Define a new user role</small>
-                            </div>
-                            <i class="mdi mdi-chevron-right ml-auto"></i>
-                        </a>
+                        @can('roles-create')
+                            <a href="{{ route('roles.create') }}" class="quick-action">
+                                <div class="quick-action-icon bg-info-light">
+                                    <i class="mdi mdi-account-key text-info"></i>
+                                </div>
+                                <div>
+                                    <h6>Create New Role</h6>
+                                    <small>Define role access</small>
+                                </div>
+                                <i class="mdi mdi-chevron-right ml-auto"></i>
+                            </a>
+                        @endcan
 
-                        <a href="#" class="quick-action">
-                            <div class="quick-action-icon bg-success-light">
-                                <i class="mdi mdi-shield-plus text-success"></i>
-                            </div>
-                            <div>
-                                <h6>Manage Permissions</h6>
-                                <small>Configure access permissions</small>
-                            </div>
-                            <i class="mdi mdi-chevron-right ml-auto"></i>
-                        </a>
+                        @can('permissions-list')
+                            <a href="{{ route('permissions.index') }}" class="quick-action">
+                                <div class="quick-action-icon bg-success-light">
+                                    <i class="mdi mdi-shield-plus text-success"></i>
+                                </div>
+                                <div>
+                                    <h6>Manage Permissions</h6>
+                                    <small>Review available access permissions</small>
+                                </div>
+                                <i class="mdi mdi-chevron-right ml-auto"></i>
+                            </a>
+                        @endcan
 
-                        <a href="#" class="quick-action">
-                            <div class="quick-action-icon bg-warning-light">
-                                <i class="mdi mdi-account-switch text-warning"></i>
-                            </div>
-                            <div>
-                                <h6>Assign Roles</h6>
-                                <small>Assign roles to users</small>
-                            </div>
-                            <i class="mdi mdi-chevron-right ml-auto"></i>
-                        </a>
+                        @can('users-edit')
+                            <a href="{{ route('users-list.index') }}" class="quick-action">
+                                <div class="quick-action-icon bg-warning-light">
+                                    <i class="mdi mdi-account-switch text-warning"></i>
+                                </div>
+                                <div>
+                                    <h6>Assign Roles</h6>
+                                    <small>Manage roles assigned to users</small>
+                                </div>
+                                <i class="mdi mdi-chevron-right ml-auto"></i>
+                            </a>
+                        @endcan
 
                     </div>
                 </div>
@@ -339,7 +275,9 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h4 class="card-title mb-0">Recently Added Users</h4>
-                            <a href="#" class="text-primary">View All</a>
+                            @can('users-list')
+                                <a href="{{ route('users-list.index') }}" class="text-primary">View All</a>
+                            @endcan
                         </div>
 
                         <div class="table-responsive">
@@ -347,66 +285,38 @@
                                 <thead>
                                     <tr>
                                         <th>User</th>
-                                        <th>Role</th>
-                                        <th>Status</th>
+                                        <th>Assigned Roles</th>
+                                        <th>Email Verification</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <div class="user-avatar">JD</div>
-                                                <div>
-                                                    <strong>John Doe</strong>
-                                                    <small class="d-block text-muted">john@example.com</small>
+                                    @forelse ($recentUsers as $user)
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="user-avatar {{ ['', 'avatar-blue', 'avatar-orange', 'avatar-purple'][$loop->index % 4] }}">
+                                                        {{ strtoupper(substr($user->name, 0, 2)) }}
+                                                    </div>
+                                                    <div>
+                                                        <strong>{{ $user->name }}</strong>
+                                                        <small class="d-block text-muted">{{ $user->email }}</small>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </td>
-                                        <td>Admin</td>
-                                        <td><span class="badge badge-success">Active</span></td>
-                                    </tr>
-
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <div class="user-avatar avatar-blue">SA</div>
-                                                <div>
-                                                    <strong>Sarah Ahmed</strong>
-                                                    <small class="d-block text-muted">sarah@example.com</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>Accountant</td>
-                                        <td><span class="badge badge-success">Active</span></td>
-                                    </tr>
-
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <div class="user-avatar avatar-orange">MR</div>
-                                                <div>
-                                                    <strong>Michael Roy</strong>
-                                                    <small class="d-block text-muted">michael@example.com</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>Project Manager</td>
-                                        <td><span class="badge badge-warning">Inactive</span></td>
-                                    </tr>
-
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <div class="user-avatar avatar-purple">AK</div>
-                                                <div>
-                                                    <strong>Alex Khan</strong>
-                                                    <small class="d-block text-muted">alex@example.com</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>HR Manager</td>
-                                        <td><span class="badge badge-success">Active</span></td>
-                                    </tr>
+                                            </td>
+                                            <td>{{ $user->roles->isNotEmpty() ? $user->roles->pluck('name')->join(', ') : 'No role assigned' }}</td>
+                                            <td>
+                                                <span class="badge {{ $user->email_verified_at ? 'badge-success' : 'badge-warning' }}">
+                                                    {{ $user->email_verified_at ? 'Verified' : 'Unverified' }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted py-4">
+                                                No user accounts have been created yet.
+                                            </td>
+                                        </tr>
+                                    @endforelse
                                 </tbody>
                             </table>
                         </div>
@@ -417,46 +327,21 @@
             <div class="col-md-5 grid-margin stretch-card">
                 <div class="card">
                     <div class="card-body">
-                        <h4 class="card-title">Recent System Activities</h4>
+                        <h4 class="card-title">Recent Account & Access Changes</h4>
 
                         <div class="activity-list">
-
-                            <div class="activity-item">
-                                <div class="activity-dot bg-primary"></div>
-                                <div>
-                                    <h6>New role created</h6>
-                                    <p class="text-muted mb-1">Site Supervisor role was created.</p>
-                                    <small>10 minutes ago</small>
+                            @forelse ($activities as $activity)
+                                <div class="activity-item">
+                                    <div class="activity-dot {{ $activity['color'] }}"></div>
+                                    <div>
+                                        <h6>{{ $activity['title'] }}</h6>
+                                        <p class="text-muted mb-1">{{ $activity['description'] }}</p>
+                                        <small>{{ $activity['date'] ?? 'Date unavailable' }}</small>
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div class="activity-item">
-                                <div class="activity-dot bg-success"></div>
-                                <div>
-                                    <h6>Role assigned</h6>
-                                    <p class="text-muted mb-1">Admin assigned a role to a new user.</p>
-                                    <small>1 hour ago</small>
-                                </div>
-                            </div>
-
-                            <div class="activity-item">
-                                <div class="activity-dot bg-warning"></div>
-                                <div>
-                                    <h6>Permission updated</h6>
-                                    <p class="text-muted mb-1">Project permissions were modified.</p>
-                                    <small>3 hours ago</small>
-                                </div>
-                            </div>
-
-                            <div class="activity-item">
-                                <div class="activity-dot bg-danger"></div>
-                                <div>
-                                    <h6>User account suspended</h6>
-                                    <p class="text-muted mb-1">A user account was suspended.</p>
-                                    <small>Yesterday</small>
-                                </div>
-                            </div>
-
+                            @empty
+                                <p class="text-muted mb-0">No recent account or access records.</p>
+                            @endforelse
                         </div>
                     </div>
                 </div>

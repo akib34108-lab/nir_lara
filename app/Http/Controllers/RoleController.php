@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
@@ -20,7 +21,7 @@ class RoleController extends Controller
         return view('user_access.roles.create', compact('permissions'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, ActivityLogger $activityLogger)
     {
         $request->validate([
             'name' => 'required|unique:roles,name',
@@ -29,7 +30,17 @@ class RoleController extends Controller
         ]);
 
         $role = Role::create(['name' => $request->input('name'), 'guard_name' => 'web']);
-        $role->syncPermissions($request->input('permissions', []));
+        $permissions = $request->input('permissions', []);
+        $role->syncPermissions($permissions);
+
+        if ($permissions !== []) {
+            $activityLogger->recordCustom(
+                $role,
+                'permissions_updated',
+                'Permissions were assigned to the '.$role->name.' role.',
+                ['permissions']
+            );
+        }
 
         return redirect()->route('roles.index')
             ->with('success', 'Role created successfully.');
@@ -48,7 +59,7 @@ class RoleController extends Controller
         return view('user_access.roles.edit', compact('role', 'permissions', 'rolePermissions'));
     }
 
-    public function update(Request $request, Role $role)
+    public function update(Request $request, Role $role, ActivityLogger $activityLogger)
     {
         $request->validate([
             'name' => 'required|unique:roles,name,' . $role->id,
@@ -57,7 +68,20 @@ class RoleController extends Controller
         ]);
 
         $role->update(['name' => $request->input('name')]);
-        $role->syncPermissions($request->input('permissions', []));
+
+        $previousPermissions = $role->permissions()->pluck('name')->sort()->values()->all();
+        $permissions = $request->input('permissions', []);
+        $role->syncPermissions($permissions);
+        $currentPermissions = $role->permissions()->pluck('name')->sort()->values()->all();
+
+        if ($previousPermissions !== $currentPermissions) {
+            $activityLogger->recordCustom(
+                $role,
+                'permissions_updated',
+                'Permissions for the '.$role->name.' role were updated.',
+                ['permissions']
+            );
+        }
 
         return redirect()->route('roles.index')
             ->with('success', 'Role updated successfully.');

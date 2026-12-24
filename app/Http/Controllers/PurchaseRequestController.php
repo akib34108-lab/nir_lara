@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Material;
 use App\Models\Projects;
 use App\Models\PurchaseRequest;
+use App\Services\PurchaseRequestNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +42,7 @@ class PurchaseRequestController extends Controller
         return view('purchase-requests.create', compact('projects', 'materials'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, PurchaseRequestNotificationService $notifications)
     {
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
@@ -53,7 +54,7 @@ class PurchaseRequestController extends Controller
             'items.*.required_date' => 'required|date',
         ]);
 
-        $purchaseRequest = DB::transaction(function () use ($validated, $request) {
+        $purchaseRequest = DB::transaction(function () use ($validated, $request, $notifications) {
             $nextId = (PurchaseRequest::withTrashed()->max('id') ?? 0) + 1;
             $requestNumber = 'PR-'.now()->format('Y').'-'.str_pad($nextId, 5, '0', STR_PAD_LEFT);
 
@@ -74,6 +75,8 @@ class PurchaseRequestController extends Controller
                     'required_date' => $item['required_date'],
                 ]);
             }
+
+            $notifications->submitted($purchaseRequest, (int) $request->user()->id);
 
             return $purchaseRequest;
         });
@@ -160,7 +163,11 @@ class PurchaseRequestController extends Controller
             ->with('success', 'Purchase request deleted successfully.');
     }
 
-    public function approve(Request $request, PurchaseRequest $purchase_request)
+    public function approve(
+        Request $request,
+        PurchaseRequest $purchase_request,
+        PurchaseRequestNotificationService $notifications
+    )
     {
         if ($purchase_request->status !== 'Pending') {
             return redirect()->route('purchase-requests.show', $purchase_request)
@@ -177,7 +184,7 @@ class PurchaseRequestController extends Controller
             'approval_remarks' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($validated, $request, $purchase_request) {
+        DB::transaction(function () use ($validated, $request, $purchase_request, $notifications) {
             $lockedRequest = PurchaseRequest::whereKey($purchase_request->id)->lockForUpdate()->first();
             if ($lockedRequest->status !== 'Pending') {
                 abort(422, 'Only pending purchase requests can be approved.');
@@ -205,19 +212,26 @@ class PurchaseRequestController extends Controller
                 abort(422, 'At least one material quantity must be approved.');
             }
 
+            $status = $isFullyApproved ? 'Approved' : 'Partially Approved';
             $lockedRequest->update([
-                'status' => $isFullyApproved ? 'Approved' : 'Partially Approved',
+                'status' => $status,
                 'approved_by' => $request->user()->id,
                 'approved_at' => now(),
                 'approval_remarks' => $validated['approval_remarks'] ?? null,
             ]);
+
+            $notifications->decided($lockedRequest, (int) $request->user()->id, $status);
         });
 
         return redirect()->route('purchase-requests.show', $purchase_request)
             ->with('success', 'Purchase request approval saved successfully.');
     }
 
-    public function reject(Request $request, PurchaseRequest $purchase_request)
+    public function reject(
+        Request $request,
+        PurchaseRequest $purchase_request,
+        PurchaseRequestNotificationService $notifications
+    )
     {
         if ($purchase_request->status !== 'Pending') {
             return redirect()->route('purchase-requests.show', $purchase_request)
@@ -231,7 +245,7 @@ class PurchaseRequestController extends Controller
             'approval_remarks' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($validated, $request, $purchase_request) {
+        DB::transaction(function () use ($validated, $request, $purchase_request, $notifications) {
             $lockedRequest = PurchaseRequest::whereKey($purchase_request->id)->lockForUpdate()->first();
             if ($lockedRequest->status !== 'Pending') {
                 abort(422, 'Only pending purchase requests can be rejected.');
@@ -246,6 +260,8 @@ class PurchaseRequestController extends Controller
                 'approved_at' => now(),
                 'approval_remarks' => $validated['approval_remarks'] ?? null,
             ]);
+
+            $notifications->decided($lockedRequest, (int) $request->user()->id, 'Rejected');
         });
 
         return redirect()->route('purchase-requests.show', $purchase_request)

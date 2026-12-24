@@ -191,6 +191,35 @@
         font-size: 13px;
     }
 
+    .auth-remember {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #8490a3;
+        cursor: pointer;
+    }
+
+    .auth-remember input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: #f28c28;
+        cursor: pointer;
+    }
+
+    .auth-remember input:focus-visible {
+        outline: 2px solid #315b96;
+        outline-offset: 2px;
+    }
+
+    .auth-remember label {
+        margin: 0;
+        color: inherit;
+        font-size: inherit;
+        font-weight: 400;
+        cursor: pointer;
+    }
+
     .auth-options a,
     .auth-register a {
         color: #315b96;
@@ -222,6 +251,91 @@
         color: #8490a3;
         font-size: 13px;
         margin-top: 30px;
+    }
+
+    .auth-demo-button {
+        margin-top: 12px;
+        height: 45px;
+        border: 1px solid #315b96;
+        border-radius: 8px;
+        background: #fff;
+        color: #315b96;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .auth-demo-button:hover {
+        background: #f3f6fb;
+        color: #1d365c;
+    }
+
+    .demo-credentials-dialog {
+        width: min(440px, calc(100% - 30px));
+        padding: 0;
+        border: 0;
+        border-radius: 14px;
+        color: #34425a;
+        box-shadow: 0 18px 55px rgba(20, 35, 60, .25);
+    }
+
+    .demo-credentials-dialog::backdrop {
+        background: rgba(15, 27, 45, .6);
+    }
+
+    .demo-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 24px;
+        background: #1d365c;
+        color: #fff;
+    }
+
+    .demo-dialog-header h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .demo-dialog-close {
+        border: 0;
+        background: transparent;
+        color: #fff;
+        font-size: 26px;
+        line-height: 1;
+    }
+
+    .demo-dialog-body {
+        padding: 24px;
+    }
+
+    .demo-credential {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 14px;
+        padding: 12px 14px;
+        border: 1px solid #e0e5ed;
+        border-radius: 8px;
+        background: #f8f9fc;
+    }
+
+    .demo-credential span {
+        color: #8490a3;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .demo-credential code {
+        color: #172b4d;
+        font-size: 15px;
+    }
+
+    .demo-access-note {
+        margin: 18px 0 0;
+        color: #8490a3;
+        font-size: 12px;
+        line-height: 1.6;
     }
 
     .auth-divider {
@@ -354,6 +468,7 @@
                         value="{{ old('email') }}"
                         required
                         autofocus
+                        autocomplete="username"
                     >
                 </div>
 
@@ -368,6 +483,7 @@
                             id="exampleInputPassword1"
                             placeholder="Enter your password"
                             required
+                            autocomplete="current-password"
                         >
 
                         <div class="input-group-append">
@@ -380,13 +496,11 @@
                 </div>
 
                 <div class="auth-options">
-                    <div class="form-check">
-                        <label class="form-check-label text-muted">
-                            <input type="checkbox" name="remember"
-                                   class="form-check-input"
-                                   {{ old('remember') ? 'checked' : '' }}>
-                            Remember me
-                        </label>
+                    <div class="auth-remember">
+                        <input id="remember" type="checkbox" name="remember"
+                               value="1"
+                               {{ old('remember') ? 'checked' : '' }}>
+                        <label for="remember">Remember me</label>
                     </div>
 
                     <a href="{{ route('password.request') }}">
@@ -403,12 +517,49 @@
                 <div class="auth-register">
                     Don't have an account?
                     <a href="{{ route('register') }}">Create an Account</a>
+                    <button type="button" class="btn btn-block auth-demo-button" id="show-demo-credentials">
+                        Try Demo Account
+                    </button>
                 </div>
 
             </form>
+
+            <dialog class="demo-credentials-dialog" id="demo-credentials-dialog"
+                    aria-labelledby="demo-credentials-title">
+                <div class="demo-dialog-header">
+                    <h4 id="demo-credentials-title">Demo Account Credentials</h4>
+                    <button type="button" class="demo-dialog-close" id="close-demo-credentials"
+                            aria-label="Close dialog">&times;</button>
+                </div>
+                <div class="demo-dialog-body">
+                    <p>Use these credentials to try the project:</p>
+                    <div class="demo-credential">
+                        <span>Email</span>
+                        <code>admin@example.com</code>
+                    </div>
+                    <div class="demo-credential">
+                        <span>Password</span>
+                        <code>admin1234</code>
+                    </div>
+                    <p class="demo-access-note">
+                        This is shared demo access. Please do not enter personal or sensitive information.
+                    </p>
+                </div>
+            </dialog>
 
         </div>
     </div>
 </div>
 
 <script src="{{ asset('assets/js/custom-js/eye-button.js') }}"></script>
+<script>
+    const demoCredentialsDialog = document.getElementById('demo-credentials-dialog');
+
+    document.getElementById('show-demo-credentials').addEventListener('click', function () {
+        demoCredentialsDialog.showModal();
+    });
+
+    document.getElementById('close-demo-credentials').addEventListener('click', function () {
+        demoCredentialsDialog.close();
+    });
+</script>

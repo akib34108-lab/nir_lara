@@ -135,8 +135,25 @@
         font-weight: 600;
         padding: 5px 10px;
         border-radius: 20px;
-        background: #e6f7ef;
-        color: #168653;
+    }
+
+    .status-planning { background: #e9f1ff; color: #3973d6; }
+    .status-active { background: #e6f7ef; color: #168653; }
+    .status-on-hold { background: #fff3df; color: #d58a22; }
+    .status-completed { background: #e6f7ef; color: #168653; }
+    .status-cancelled { background: #ffe9e9; color: #d94c4c; }
+    .status-unknown { background: #edf0f5; color: #526179; }
+
+    .ownership-project {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border-top: 1px solid #edf0f5;
+        padding-top: 12px;
+        margin-top: 12px;
+        color: #526179;
+        font-size: 13px;
     }
 
     .table thead th {
@@ -239,14 +256,14 @@
     <!-- Dashboard Heading -->
     <div class="dashboard-heading">
         <div>
-            <h3>Welcome back, Mr. Rahim!</h3>
-            <p>Here's an overview of your investments and projects.</p>
+            <h3>Shareholder Management Overview</h3>
+            <p>Live investment, ownership and project information.</p>
         </div>
 
         <div>
             <span class="text-muted small">
                 <i class="mdi mdi-calendar mr-1"></i>
-                23 December 2026
+                {{ now()->format('d F Y') }}
             </span>
         </div>
     </div>
@@ -261,14 +278,14 @@
                             Total Investment Portfolio
                         </p>
 
-                        <h2>৳ 45,00,000</h2>
+                        <h2>৳ {{ number_format((float) $totalCommitment, 2) }}</h2>
 
                         <p>Your total investment across all projects</p>
 
                         <div class="mt-3">
                             <span class="badge badge-light text-dark p-2">
                                 <i class="mdi mdi-check-circle text-success mr-1"></i>
-                                Verified Shareholder
+                                {{ number_format($shareholderCount) }} Registered Shareholders
                             </span>
                         </div>
                     </div>
@@ -288,8 +305,8 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Total Shares Owned</p>
-                    <h3>12 Shares</h3>
-                    <p>Across 3 projects</p>
+                    <h3>{{ number_format($totalShares) }} Shares</h3>
+                    <p>Across {{ number_format($projects->count()) }} projects</p>
                 </div>
                 <div class="stat-icon icon-blue">
                     <i class="mdi mdi-home-city-outline"></i>
@@ -301,8 +318,8 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Amount Invested</p>
-                    <h3>৳ 30,00,000</h3>
-                    <p>66.67% of commitment</p>
+                    <h3>৳ {{ number_format((float) $amountInvested, 2) }}</h3>
+                    <p>{{ number_format($paymentProgress, 2) }}% of commitment received</p>
                 </div>
                 <div class="stat-icon icon-green">
                     <i class="mdi mdi-wallet-outline"></i>
@@ -314,8 +331,8 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Remaining Installment</p>
-                    <h3>৳ 15,00,000</h3>
-                    <p>Upcoming payments</p>
+                    <h3>৳ {{ number_format((float) $remainingAmount, 2) }}</h3>
+                    <p>Outstanding commitments</p>
                 </div>
                 <div class="stat-icon icon-orange">
                     <i class="mdi mdi-cash-clock"></i>
@@ -327,7 +344,7 @@
             <div class="dashboard-card stat-card">
                 <div>
                     <p>Active Projects</p>
-                    <h3>3 Projects</h3>
+                    <h3>{{ number_format($activeProjects) }} {{ $activeProjects === 1 ? 'Project' : 'Projects' }}</h3>
                     <p>Currently in development</p>
                 </div>
                 <div class="stat-icon icon-purple">
@@ -350,39 +367,46 @@
 
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted small">Payment Completed</span>
-                    <strong>66.67%</strong>
+                    <strong>{{ number_format($paymentProgress, 2) }}%</strong>
                 </div>
 
                 <div class="progress mb-3">
-                    <div class="progress-bar bg-success" style="width:66.67%"></div>
+                    <div class="progress-bar bg-success" style="width:{{ $paymentProgress }}%"></div>
                 </div>
 
                 <div class="row mt-4">
                     <div class="col-6">
                         <p class="info-label">Total Commitment</p>
-                        <h5 class="info-value">৳ 45,00,000</h5>
+                        <h5 class="info-value">৳ {{ number_format((float) $totalCommitment, 2) }}</h5>
                     </div>
 
                     <div class="col-6">
                         <p class="info-label">Paid Amount</p>
-                        <h5 class="info-value text-success">৳ 30,00,000</h5>
+                        <h5 class="info-value text-success">৳ {{ number_format((float) $amountInvested, 2) }}</h5>
                     </div>
 
                     <div class="col-6 mt-3">
                         <p class="info-label">Remaining Amount</p>
-                        <h5 class="info-value text-warning">৳ 15,00,000</h5>
+                        <h5 class="info-value text-warning">৳ {{ number_format((float) $remainingAmount, 2) }}</h5>
                     </div>
 
                     <div class="col-6 mt-3">
                         <p class="info-label">Next Installment</p>
-                        <h5 class="info-value">৳ 2,50,000</h5>
-                        <small class="text-muted">Due: 15 January 2027</small>
+                        @if ($nextInstallment)
+                            <h5 class="info-value">৳ {{ number_format((float) $nextInstallmentRemaining, 2) }}</h5>
+                            <small class="text-muted">
+                                Due: {{ $nextInstallment->due_date->format('d F Y') }}
+                            </small>
+                        @else
+                            <h5 class="info-value">—</h5>
+                            <small class="text-muted">No upcoming installments</small>
+                        @endif
                     </div>
                 </div>
 
                 <hr>
 
-                <a href="#" class="btn btn-primary btn-sm">
+                <a href="{{ route('shareholder-payments.index') }}" class="btn btn-primary btn-sm">
                     View Payment History
                     <i class="mdi mdi-arrow-right ml-1"></i>
                 </a>
@@ -393,28 +417,22 @@
             <div class="dashboard-card">
                 <h4 class="section-title">Share Ownership</h4>
                 <p class="section-subtitle">
-                    Your ownership overview
+                    Allocated ownership by project
                 </p>
 
                 <div class="text-center py-3">
-                    <h2 class="font-weight-bold text-primary mb-1">12</h2>
+                    <h2 class="font-weight-bold text-primary mb-1">{{ number_format($totalShares) }}</h2>
                     <p class="text-muted small">Total Shares Allocated</p>
                 </div>
 
-                <div class="d-flex justify-content-between border-top pt-3">
-                    <span class="text-muted small">Project A - Green Valley</span>
-                    <strong>5 Shares</strong>
-                </div>
-
-                <div class="d-flex justify-content-between border-top pt-3 mt-3">
-                    <span class="text-muted small">Project B - Sky Residency</span>
-                    <strong>4 Shares</strong>
-                </div>
-
-                <div class="d-flex justify-content-between border-top pt-3 mt-3">
-                    <span class="text-muted small">Project C - Urban Heights</span>
-                    <strong>3 Shares</strong>
-                </div>
+                @forelse ($projects as $project)
+                    <div class="ownership-project">
+                        <span>{{ $project['site']->project_name }}</span>
+                        <strong>{{ number_format($project['shares']) }} Shares</strong>
+                    </div>
+                @empty
+                    <p class="text-muted small mb-0">No shareholder allocations recorded yet.</p>
+                @endforelse
             </div>
         </div>
 
@@ -426,115 +444,61 @@
             <div class="dashboard-card">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
-                        <h4 class="section-title">My Projects</h4>
+                        <h4 class="section-title">Projects with Shareholder Allocations</h4>
                         <p class="section-subtitle mb-0">
-                            Track the progress of your invested projects
+                            Live status and construction progress
                         </p>
                     </div>
 
-                    <a href="#" class="btn btn-outline-primary btn-sm">
+                    <a href="{{ route('sites.index') }}" class="btn btn-outline-primary btn-sm">
                         View All
                     </a>
                 </div>
 
                 <div class="row">
+                    @forelse ($projects->take(3) as $project)
+                        @php
+                            $site = $project['site'];
+                            $progress = max(0, min(100, (int) $site->progress));
+                        @endphp
+                        <div class="col-lg-4 mb-3">
+                            <div class="border rounded p-3 h-100">
+                                <img src="{{ asset('assets/images/dashboard/people11.svg') }}"
+                                     class="project-image"
+                                     alt="{{ $site->project_name }}">
 
-                    <div class="col-lg-4 mb-3">
-                        <div class="border rounded p-3 h-100">
-                            <img src="{{ asset('assets/images/dashboard/people11.svg') }}"
-                                 class="project-image"
-                                 alt="Green Valley">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <h5 class="font-weight-bold">{{ $site->project_name }}</h5>
+                                    <span class="project-status status-{{ $project['status_class'] }}">
+                                        {{ $project['status_label'] }}
+                                    </span>
+                                </div>
 
-                            <div class="d-flex justify-content-between mb-2">
-                                <h5 class="font-weight-bold">Green Valley</h5>
-                                <span class="project-status">On Track</span>
-                            </div>
+                                <p class="text-muted small">
+                                    <i class="mdi mdi-map-marker-outline mr-1"></i>
+                                    {{ collect([$site->city, $site->district, $site->country])->filter()->unique()->implode(', ') ?: 'Location not set' }}
+                                </p>
 
-                            <p class="text-muted small">
-                                <i class="mdi mdi-map-marker-outline mr-1"></i>
-                                Chattogram, Bangladesh
-                            </p>
+                                <div class="d-flex justify-content-between small mb-2">
+                                    <span class="text-muted">Construction Progress</span>
+                                    <strong>{{ $progress }}%</strong>
+                                </div>
 
-                            <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-muted">Construction Progress</span>
-                                <strong>75%</strong>
-                            </div>
+                                <div class="progress mb-3">
+                                    <div class="progress-bar bg-success" style="width:{{ $progress }}%"></div>
+                                </div>
 
-                            <div class="progress mb-3">
-                                <div class="progress-bar bg-success" style="width:75%"></div>
-                            </div>
-
-                            <div class="d-flex justify-content-between">
-                                <small class="text-muted">My Shares</small>
-                                <strong>5 Shares</strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-4 mb-3">
-                        <div class="border rounded p-3 h-100">
-                            <img src="{{ asset('assets/images/dashboard/people11.svg') }}"
-                                 class="project-image"
-                                 alt="Sky Residency">
-
-                            <div class="d-flex justify-content-between mb-2">
-                                <h5 class="font-weight-bold">Sky Residency</h5>
-                                <span class="project-status">On Track</span>
-                            </div>
-
-                            <p class="text-muted small">
-                                <i class="mdi mdi-map-marker-outline mr-1"></i>
-                                Dhaka, Bangladesh
-                            </p>
-
-                            <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-muted">Construction Progress</span>
-                                <strong>55%</strong>
-                            </div>
-
-                            <div class="progress mb-3">
-                                <div class="progress-bar bg-info" style="width:55%"></div>
-                            </div>
-
-                            <div class="d-flex justify-content-between">
-                                <small class="text-muted">My Shares</small>
-                                <strong>4 Shares</strong>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Allocated Flats</small>
+                                    <strong>{{ number_format($project['shares']) }}</strong>
+                                </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="col-lg-4 mb-3">
-                        <div class="border rounded p-3 h-100">
-                            <img src="{{ asset('assets/images/dashboard/people11.svg') }}"
-                                 class="project-image"
-                                 alt="Urban Heights">
-
-                            <div class="d-flex justify-content-between mb-2">
-                                <h5 class="font-weight-bold">Urban Heights</h5>
-                                <span class="project-status">On Track</span>
-                            </div>
-
-                            <p class="text-muted small">
-                                <i class="mdi mdi-map-marker-outline mr-1"></i>
-                                Chattogram, Bangladesh
-                            </p>
-
-                            <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-muted">Construction Progress</span>
-                                <strong>35%</strong>
-                            </div>
-
-                            <div class="progress mb-3">
-                                <div class="progress-bar bg-warning" style="width:35%"></div>
-                            </div>
-
-                            <div class="d-flex justify-content-between">
-                                <small class="text-muted">My Shares</small>
-                                <strong>3 Shares</strong>
-                            </div>
+                    @empty
+                        <div class="col-12">
+                            <p class="text-muted mb-0">No projects have shareholder allocations yet.</p>
                         </div>
-                    </div>
-
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -549,11 +513,11 @@
                     <div>
                         <h4 class="section-title">Recent Payments</h4>
                         <p class="section-subtitle mb-0">
-                            Your latest installment transactions
+                            Latest recorded shareholder payments
                         </p>
                     </div>
 
-                    <a href="#" class="text-primary small">View All</a>
+                    <a href="{{ route('shareholder-payments.index') }}" class="text-primary small">View All</a>
                 </div>
 
                 <div class="table-responsive">
@@ -561,45 +525,31 @@
                         <thead>
                             <tr>
                                 <th>Transaction ID</th>
+                                <th>Shareholder</th>
                                 <th>Project</th>
-                                <th>Date</th>
                                 <th>Amount</th>
-                                <th>Status</th>
                             </tr>
                         </thead>
 
                         <tbody>
-                            <tr>
-                                <td>#INV-2026-015</td>
-                                <td>Green Valley</td>
-                                <td>20 Dec 2026</td>
-                                <td class="font-weight-bold">৳ 2,50,000</td>
-                                <td><span class="payment-status paid">Paid</span></td>
-                            </tr>
-
-                            <tr>
-                                <td>#INV-2026-012</td>
-                                <td>Sky Residency</td>
-                                <td>15 Nov 2026</td>
-                                <td class="font-weight-bold">৳ 2,00,000</td>
-                                <td><span class="payment-status paid">Paid</span></td>
-                            </tr>
-
-                            <tr>
-                                <td>#INV-2026-009</td>
-                                <td>Urban Heights</td>
-                                <td>15 Oct 2026</td>
-                                <td class="font-weight-bold">৳ 1,50,000</td>
-                                <td><span class="payment-status paid">Paid</span></td>
-                            </tr>
-
-                            <tr>
-                                <td>#INV-2027-001</td>
-                                <td>Green Valley</td>
-                                <td>15 Jan 2027</td>
-                                <td class="font-weight-bold">৳ 2,50,000</td>
-                                <td><span class="payment-status pending">Upcoming</span></td>
-                            </tr>
+                            @forelse ($recentPayments as $payment)
+                                <tr>
+                                    <td>{{ $payment->transaction_reference ?: $payment->payment_reference }}</td>
+                                    <td>{{ $payment->shareholder?->name ?? '—' }}</td>
+                                    <td>
+                                        {{ $payment->agreement?->flat?->floor?->building?->site?->project_name ?? '—' }}
+                                    </td>
+                                    <td class="font-weight-bold">
+                                        ৳ {{ number_format((float) $payment->amount, 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No payments have been recorded yet.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -609,56 +559,25 @@
         <div class="col-lg-4 mb-3">
             <div class="dashboard-card">
                 <h4 class="section-title">Recent Activities</h4>
-                <p class="section-subtitle">Latest account updates</p>
+                <p class="section-subtitle">Latest recorded payments and agreements</p>
 
-                <div class="activity-item">
-                    <div class="activity-icon">
-                        <i class="mdi mdi-cash-check"></i>
+                @forelse ($activities as $activity)
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="mdi {{ $activity['icon'] }}"></i>
+                        </div>
+                        <div>
+                            <h6>{{ $activity['title'] }}</h6>
+                            <p>{{ $activity['description'] }}</p>
+                            <small>{{ $activity['date'] ?? 'Date unavailable' }}</small>
+                        </div>
                     </div>
-                    <div>
-                        <h6>Payment Received</h6>
-                        <p>Your ৳ 2,50,000 payment was received.</p>
-                        <small>20 December 2026</small>
-                    </div>
-                </div>
-
-                <div class="activity-item">
-                    <div class="activity-icon">
-                        <i class="mdi mdi-home-city-outline"></i>
-                    </div>
-                    <div>
-                        <h6>Project Progress Updated</h6>
-                        <p>Green Valley reached 75% completion.</p>
-                        <small>18 December 2026</small>
-                    </div>
-                </div>
-
-                <div class="activity-item">
-                    <div class="activity-icon">
-                        <i class="mdi mdi-file-document-outline"></i>
-                    </div>
-                    <div>
-                        <h6>Statement Available</h6>
-                        <p>Your monthly investment statement is ready.</p>
-                        <small>10 December 2026</small>
-                    </div>
-                </div>
-
-                <div class="activity-item">
-                    <div class="activity-icon">
-                        <i class="mdi mdi-bell-outline"></i>
-                    </div>
-                    <div>
-                        <h6>Installment Reminder</h6>
-                        <p>Your next installment is due soon.</p>
-                        <small>05 December 2026</small>
-                    </div>
-                </div>
+                @empty
+                    <p class="text-muted small mb-0">No recent payment or agreement activity.</p>
+                @endforelse
             </div>
         </div>
 
     </div>
-
-
 
 @include('layouts.partials.footer')
