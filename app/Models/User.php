@@ -54,4 +54,14 @@ class User extends Authenticatable
     {
         return $this->hasOne(Employee::class);
     }
+
+    public function shareholder(): HasOne
+    {
+        return $this->hasOne(ShareHolders::class, 'user_id');
+    }
+
+    public function siteWorker(): HasOne
+    {
+        return $this->hasOne(SiteWorker::class, 'user_id');
+    }
 }

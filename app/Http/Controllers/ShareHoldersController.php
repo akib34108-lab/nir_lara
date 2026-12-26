@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ShareHolders;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ShareHoldersController extends Controller
 {
@@ -39,7 +41,9 @@ class ShareHoldersController extends Controller
      */
     public function create()
     {
-        return view('share_holders.create');
+        return view('share_holders.create', [
+            'shareholderUsers' => $this->availableShareholderUsers(),
+        ]);
     }
 
     /**
@@ -54,6 +58,12 @@ class ShareHoldersController extends Controller
                 'max:255',
                 'unique:share_holders,shareholder_code',
             ],
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id'),
+                Rule::unique('share_holders', 'user_id'),
+            ],
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
@@ -65,6 +75,8 @@ class ShareHoldersController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'status' => 'required|integer|in:1,2,3,4',
         ]);
+
+        $this->ensureShareholderAccount($validated['user_id'] ?? null);
 
         if ($request->hasFile('photo')) {
             $validated['photo'] = $request->file('photo')
@@ -102,7 +114,10 @@ class ShareHoldersController extends Controller
      */
     public function edit(ShareHolders $share_holder)
     {
-        return view('share_holders.edit', compact('share_holder'));
+        return view('share_holders.edit', [
+            'share_holder' => $share_holder->loadMissing('user'),
+            'shareholderUsers' => $this->availableShareholderUsers($share_holder),
+        ]);
     }
 
     /**
@@ -118,6 +133,12 @@ class ShareHoldersController extends Controller
                 Rule::unique('share_holders', 'shareholder_code')
                     ->ignore($share_holder->id),
             ],
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id'),
+                Rule::unique('share_holders', 'user_id')->ignore($share_holder->id),
+            ],
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
@@ -129,6 +150,8 @@ class ShareHoldersController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'status' => 'required|integer|in:1,2,3,4',
         ]);
+
+        $this->ensureShareholderAccount($validated['user_id'] ?? null);
 
         if ($request->hasFile('photo')) {
 
@@ -160,5 +183,28 @@ class ShareHoldersController extends Controller
         return redirect()
             ->route('share-holders.index')
             ->with('success', 'Shareholder deleted successfully.');
+    }
+
+    private function availableShareholderUsers(?ShareHolders $share_holder = null)
+    {
+        return User::role('Shareholder')
+            ->where(function ($query) use ($share_holder) {
+                $query->whereDoesntHave('shareholder');
+
+                if ($share_holder?->user_id) {
+                    $query->orWhereKey($share_holder->user_id);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+    }
+
+    private function ensureShareholderAccount(?int $userId): void
+    {
+        if ($userId && ! User::role('Shareholder')->whereKey($userId)->exists()) {
+            throw ValidationException::withMessages([
+                'user_id' => 'Select an existing account with the Shareholder role.',
+            ]);
+        }
     }
 }

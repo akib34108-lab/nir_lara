@@ -66,6 +66,7 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TrainingController;
 use App\Http\Controllers\UserListController;
 use App\Http\Controllers\WorkScheduleController;
+use App\Http\Controllers\ContactInquiryController;
 use App\Models\JobApplication;
 use App\Models\JobInterview;
 use App\Models\JobVacancy;
@@ -174,6 +175,17 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('show', 'permission:amenities-view')
         ->middlewareFor(['edit', 'update'], 'permission:amenities-edit')
         ->middlewareFor('destroy', 'permission:amenities-delete');
+
+    Route::resource('contact-inquiries', ContactInquiryController::class)
+        ->only(['index', 'show', 'update', 'destroy'])
+        ->parameters(['contact-inquiries' => 'contactInquiry'])
+        ->middlewareFor('index', 'permission:contact-inquiries-list')
+        ->middlewareFor('show', 'permission:contact-inquiries-view')
+        ->middlewareFor('update', 'permission:contact-inquiries-edit')
+        ->middlewareFor('destroy', 'permission:contact-inquiries-delete');
+    Route::post('contact-inquiries/{contactInquiry}/reply', [ContactInquiryController::class, 'reply'])
+        ->middleware('permission:contact-inquiries-edit')
+        ->name('contact-inquiries.reply');
 
     Route::post('buildings/{building}/amenities', [BuildingAmenityController::class, 'store'])
         ->middleware('permission:buildings-edit')

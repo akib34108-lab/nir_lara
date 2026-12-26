@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\ActivityLog;
+use App\Models\EmployeeAssignment;
+use App\Models\EquipmentAssignment;
+use App\Models\ProjectMilestone;
 use App\Models\ProjectProgress;
 use App\Models\Projects;
 use App\Models\Sites;
 use App\Models\User;
+use App\Models\WorkerAssignment;
 use App\Services\ProjectNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -77,14 +82,59 @@ class ProjectsController extends Controller
      */
     public function show(Projects $project)
     {
-        $client = Client::find($project->client_id);
-        $projectManager = User::find($project->project_manager_id);
-        $progressHistory = $project->progressHistory()
-            ->with('creator')
-            ->latest('progress_date')
+        $project->load([
+            'client',
+            'projectManager',
+            'milestones' => fn ($query) => $query->with('milestone')->orderBy('id'),
+            'progressHistory' => fn ($query) => $query
+                ->with('creator')
+                ->latest('progress_date')
+                ->latest('id'),
+            'employeeAssignments' => fn ($query) => $query
+                ->with(['employee.designation', 'site'])
+                ->latest('starts_on'),
+            'workerAssignments' => fn ($query) => $query
+                ->with(['worker', 'site'])
+                ->latest('starts_on'),
+            'equipmentAssignments' => fn ($query) => $query->with('site'),
+        ]);
+
+        $sites = $project->employeeAssignments->pluck('site')
+            ->concat($project->workerAssignments->pluck('site'))
+            ->concat($project->equipmentAssignments->pluck('site'))
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        $activitySubjects = [
+            Projects::class => [$project->getKey()],
+            ProjectMilestone::class => $project->milestones->modelKeys(),
+            ProjectProgress::class => $project->progressHistory->modelKeys(),
+            EmployeeAssignment::class => $project->employeeAssignments->modelKeys(),
+            WorkerAssignment::class => $project->workerAssignments->modelKeys(),
+            EquipmentAssignment::class => $project->equipmentAssignments->modelKeys(),
+        ];
+
+        $recentActivities = ActivityLog::query()
+            ->with('causer')
+            ->where(function ($query) use ($activitySubjects) {
+                foreach ($activitySubjects as $subjectType => $subjectIds) {
+                    if ($subjectIds === []) {
+                        continue;
+                    }
+
+                    $query->orWhere(function ($subjectQuery) use ($subjectType, $subjectIds) {
+                        $subjectQuery->where('subject_type', $subjectType)
+                            ->whereIn('subject_id', array_map('strval', $subjectIds));
+                    });
+                }
+            })
+            ->latest('created_at')
             ->latest('id')
+            ->limit(10)
             ->get();
-        return view('projects.show', compact('project', 'client', 'projectManager', 'progressHistory'));
+
+        return view('projects.show', compact('project', 'sites', 'recentActivities'));
     }
 
     /**

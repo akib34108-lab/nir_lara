@@ -15,6 +15,11 @@
             </p>
         </div>
         <div class="col-md-4 d-flex justify-content-md-end align-items-center mt-3 mt-md-0">
+            @can('projects-list')
+                <a href="{{ route('projects.index') }}" class="btn btn-light mr-2">
+                    <i class="ti-arrow-left"></i> Back to Projects
+                </a>
+            @endcan
             @can('projects-edit')
                 <a href="{{ route('projects.edit', $project->id) }}"
                    class="btn btn-primary">
@@ -23,7 +28,20 @@
             @endcan
         </div>
     </div>
-    <div class="row">
+    <div class="row mb-3">
+        <div class="col-12">
+            <nav class="nav nav-pills flex-wrap" aria-label="Project details sections">
+                <a class="nav-link" href="#overview">Overview</a>
+                <a class="nav-link" href="#financial">Financial</a>
+                <a class="nav-link" href="#progress-history">Progress</a>
+                <a class="nav-link" href="#milestones">Milestones</a>
+                <a class="nav-link" href="#sites">Sites</a>
+                <a class="nav-link" href="#team">Team</a>
+                <a class="nav-link" href="#activities">Activities</a>
+            </nav>
+        </div>
+    </div>
+    <div class="row" id="overview">
         <div class="col-md-6 col-lg-3 grid-margin stretch-card">
             <div class="card">
                 <div class="card-body">
@@ -114,13 +132,25 @@
                                 <tr>
                                     <th>Client</th>
                                     <td>
-                                        {{ $client->name ?? 'N/A' }}
+                                        {{ $project->client?->name ?? 'N/A' }}
                                     </td>
                                 </tr>
                                 <tr>
                                     <th>Project Manager</th>
                                     <td>
-                                        {{ $projectManager->name ?? 'Not Assigned' }}
+                                        {{ $project->projectManager?->name ?? 'Not Assigned' }}
+                                        @if($project->projectManager?->email)
+                                            <br><small class="text-muted">{{ $project->projectManager->email }}</small>
+                                        @endif
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Client Contact</th>
+                                    <td>
+                                        {{ $project->client?->phone ?? 'N/A' }}
+                                        @if($project->client?->email)
+                                            <br><small class="text-muted">{{ $project->client->email }}</small>
+                                        @endif
                                     </td>
                                 </tr>
                                 <tr>
@@ -130,6 +160,10 @@
                                 <tr>
                                     <th>Site Address</th>
                                     <td>{{ $project->site_address ?? 'N/A' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Project Type</th>
+                                    <td class="text-muted">Not recorded</td>
                                 </tr>
                                 <tr>
                                     <th>Estimated Budget</th>
@@ -153,24 +187,23 @@
                         Current project condition
                     </p>
                     @php
-                        $statuses = [
-                            1 => 'Planning',
-                            2 => 'Pending In Progress',
-                            3 => 'Active',
-                            4 => 'On Hold',
-                            5 => 'Completed',
-                            6 => 'Cancelled',
+                        $projectStatuses = [
+                            '1' => ['Planning', 'info'],
+                            '2' => ['Pending In Progress', 'warning'],
+                            '3' => ['Active', 'primary'],
+                            '4' => ['On Hold', 'secondary'],
+                            '5' => ['Completed', 'success'],
+                            '6' => ['Cancelled', 'danger'],
+                            'planning' => ['Planning', 'info'],
+                            'pending_in_progress' => ['Pending In Progress', 'warning'],
+                            'in_progress' => ['In Progress', 'primary'],
+                            'active' => ['Active', 'primary'],
+                            'on_hold' => ['On Hold', 'secondary'],
+                            'completed' => ['Completed', 'success'],
+                            'cancelled' => ['Cancelled', 'danger'],
                         ];
-                        $statusName = $statuses[$project->status] ?? 'Unknown';
-                        $statusColors = [
-                            1 => 'badge-info',       // Planning - Light Blue
-                            2 => 'badge-warning',    // Pending In Progress - Yellow
-                            3 => 'badge-primary',    // Active - Blue
-                            4 => 'badge-secondary',  // On Hold - Gray
-                            5 => 'badge-success',    // Completed - Green
-                            6 => 'badge-danger',     // Cancelled - Red
-                        ];
-                        $statusColor = $statusColors[$project->status] ?? 'badge-dark';
+                        $statusKey = strtolower(str_replace([' ', '-'], '_', (string) $project->status));
+                        [$statusName, $statusColor] = $projectStatuses[$statusKey] ?? ['Unknown', 'dark'];
                     @endphp
                     <div class="text-center py-4">
                         <h1 class="display-4 text-primary">
@@ -179,7 +212,7 @@
                         <p class="text-muted">
                             Project Progress
                         </p>
-                        <span class="badge {{ $statusColor }} p-2">
+                        <span class="badge badge-{{ $statusColor }} p-2">
                             {{ $statusName }}
                         </span>
                     </div>
@@ -216,13 +249,13 @@
             </ul>
         </div>
     @endif
-    <div class="row">
+    <div class="row" id="progress-history">
         <div class="col-12 grid-margin stretch-card">
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title">Progress History</h4>
                     <p class="card-description">Previous progress updates for this project.</p>
-                    @forelse($progressHistory as $progress)
+                    @forelse($project->progressHistory as $progress)
                         <div class="border-bottom pb-3 mb-3">
                             <div class="d-flex justify-content-between align-items-center flex-wrap">
                                 <strong>{{ \Carbon\Carbon::parse($progress->progress_date)->format('d M Y') }}</strong>
@@ -239,6 +272,236 @@
                         </div>
                     @empty
                         <p class="text-muted mb-0">No progress history available yet.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row" id="financial">
+        <div class="col-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Financial Overview</h4>
+                    <div class="row align-items-center">
+                        <div class="col-md-4">
+                            <small class="text-muted">Total Project Budget</small>
+                            <h4 class="font-weight-bold mt-2">
+                                ৳ {{ number_format((float) $project->estimated_budget, 2) }}
+                            </h4>
+                        </div>
+                        <div class="col-md-8">
+                            <p class="text-muted mb-0">
+                                Project expenses are not recorded against this budget in the available project data.
+                                Spent amount, remaining budget, and utilization are therefore not calculated.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row" id="milestones">
+        <div class="col-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Project Milestones</h4>
+                    <p class="card-description">Milestone progress recorded for this project.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Milestone</th>
+                                    <th>Start Date</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($project->milestones as $milestone)
+                                    @php
+                                        $milestoneStatus = $milestone->status ?: 'Not recorded';
+                                        $milestoneStatusColors = [
+                                            'pending' => 'warning',
+                                            'in_progress' => 'primary',
+                                            'completed' => 'success',
+                                        ];
+                                        $milestoneStatusColor = $milestoneStatusColors[strtolower($milestoneStatus)] ?? 'secondary';
+                                        $milestoneProgress = max(0, min(100, (float) $milestone->percentage));
+                                    @endphp
+                                    <tr>
+                                        <td>{{ $milestone->milestone_name }}</td>
+                                        <td class="text-muted">Not recorded</td>
+                                        <td class="text-muted">Not recorded</td>
+                                        <td>
+                                            <span class="badge badge-{{ $milestoneStatusColor }}">
+                                                {{ ucwords(str_replace('_', ' ', $milestoneStatus)) }}
+                                            </span>
+                                        </td>
+                                        <td style="min-width: 150px;">
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress flex-grow-1 mr-2" style="height: 7px;">
+                                                    <div class="progress-bar bg-primary"
+                                                         role="progressbar"
+                                                         style="width: {{ $milestoneProgress }}%"
+                                                         aria-valuenow="{{ $milestoneProgress }}"
+                                                         aria-valuemin="0"
+                                                         aria-valuemax="100"></div>
+                                                </div>
+                                                <small>{{ number_format($milestoneProgress, 0) }}%</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            No milestones have been recorded for this project.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted">Milestone start and due dates are not stored in the current system.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row" id="sites">
+        <div class="col-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Project Sites</h4>
+                    <p class="card-description">Sites linked through this project's team or equipment assignments.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Site Name</th>
+                                    <th>Site Code</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($sites as $site)
+                                    @php
+                                        $siteStatuses = [
+                                            1 => ['Planning', 'info'],
+                                            2 => ['Active', 'primary'],
+                                            3 => ['On Hold', 'warning'],
+                                            4 => ['Completed', 'success'],
+                                            5 => ['Cancelled', 'danger'],
+                                        ];
+                                        [$siteStatusName, $siteStatusColor] = $siteStatuses[$site->project_status] ?? ['Unknown', 'secondary'];
+                                        $siteLocation = collect([$site->address, $site->area, $site->city, $site->district, $site->country])
+                                            ->filter()
+                                            ->implode(', ');
+                                    @endphp
+                                    <tr>
+                                        <td>{{ $site->project_name }}</td>
+                                        <td>{{ $site->project_code }}</td>
+                                        <td>{{ $siteLocation ?: 'N/A' }}</td>
+                                        <td><span class="badge badge-{{ $siteStatusColor }}">{{ $siteStatusName }}</span></td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            No sites are linked to this project yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row" id="team">
+        <div class="col-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Project Team</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Member</th>
+                                    <th>Type</th>
+                                    <th>Designation / Role</th>
+                                    <th>Contact</th>
+                                    <th>Assigned From</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($project->employeeAssignments as $assignment)
+                                    @if($assignment->employee)
+                                        <tr>
+                                            <td>{{ trim($assignment->employee->first_name.' '.$assignment->employee->last_name) }}</td>
+                                            <td>Employee</td>
+                                            <td>{{ $assignment->employee->designation?->name ?? $assignment->assignment_role ?? 'N/A' }}</td>
+                                            <td>
+                                                {{ $assignment->employee->phone ?: 'N/A' }}
+                                                @if($assignment->employee->email)
+                                                    <br><small class="text-muted">{{ $assignment->employee->email }}</small>
+                                                @endif
+                                            </td>
+                                            <td>{{ $assignment->starts_on?->format('d M Y') ?? 'N/A' }}</td>
+                                        </tr>
+                                    @endif
+                                @empty
+                                @endforelse
+                                @foreach($project->workerAssignments as $assignment)
+                                    @if($assignment->worker)
+                                        <tr>
+                                            <td>{{ $assignment->worker->name }}</td>
+                                            <td>Site Worker</td>
+                                            <td>{{ $assignment->assignment_role ?? $assignment->worker->contractor_name ?? 'N/A' }}</td>
+                                            <td>{{ $assignment->worker->phone ?: 'N/A' }}</td>
+                                            <td>{{ $assignment->starts_on?->format('d M Y') ?? 'N/A' }}</td>
+                                        </tr>
+                                    @endif
+                                @endforeach
+                                @if($project->employeeAssignments->every(fn ($assignment) => ! $assignment->employee)
+                                    && $project->workerAssignments->every(fn ($assignment) => ! $assignment->worker))
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            No team members are assigned to this project yet.
+                                        </td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row" id="activities">
+        <div class="col-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Recent Project Activities</h4>
+                    @forelse($recentActivities as $activity)
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap">
+                                <strong>{{ $activity->summary }}</strong>
+                                <small class="text-muted">
+                                    {{ $activity->created_at?->format('d M Y, h:i A') ?? 'N/A' }}
+                                </small>
+                            </div>
+                            @if($activity->changed_fields)
+                                <p class="mb-1 mt-2">
+                                    Changed: {{ implode(', ', $activity->changed_fields) }}
+                                </p>
+                            @endif
+                            <small class="text-muted">
+                                By {{ $activity->causer_name ?? $activity->causer?->name ?? 'System' }}
+                            </small>
+                        </div>
+                    @empty
+                        <p class="text-muted mb-0">No project activity has been recorded yet.</p>
                     @endforelse
                 </div>
             </div>

@@ -16,6 +16,7 @@ class ShareHolders extends Model
 
     protected $fillable = [
         'shareholder_code',
+        'user_id',
         'name',
         'phone',
         'email',
@@ -45,6 +46,11 @@ class ShareHolders extends Model
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     // Shareholder owns multiple flats

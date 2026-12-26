@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\SiteWorker;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SiteWorkerController extends Controller
 {
@@ -32,7 +35,9 @@ class SiteWorkerController extends Controller
 
     public function create(): View
     {
-        return view('hr.site-workers.create');
+        return view('hr.site-workers.create', [
+            'accountUsers' => $this->availableAccountUsers(),
+        ]);
     }
 
     public function show(SiteWorker $site_worker): View
@@ -42,19 +47,31 @@ class SiteWorkerController extends Controller
 
     public function edit(SiteWorker $site_worker): View
     {
-        return view('hr.site-workers.edit', ['worker' => $site_worker]);
+        return view('hr.site-workers.edit', [
+            'worker' => $site_worker,
+            'accountUsers' => $this->availableAccountUsers($site_worker),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $worker = SiteWorker::create(array_merge($request->validate([
+        $validated = $request->validate([
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id'),
+                Rule::unique('site_workers', 'user_id'),
+            ],
             'name' => ['required', 'string', 'max:255'],
             'contractor_name' => ['nullable', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:50'],
             'nid_number' => ['nullable', 'string', 'max:100'],
             'joining_date' => ['nullable', 'date'],
             'status' => ['required', 'in:active,inactive'],
-        ]), [
+        ]);
+        $this->ensureAvailableAccount($validated['user_id'] ?? null);
+
+        $worker = SiteWorker::create(array_merge($validated, [
             'worker_code' => $this->uniqueCode(),
         ]));
 
@@ -63,14 +80,22 @@ class SiteWorkerController extends Controller
 
     public function update(Request $request, SiteWorker $site_worker): RedirectResponse
     {
-        $site_worker->update($request->validate([
+        $validated = $request->validate([
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id'),
+                Rule::unique('site_workers', 'user_id')->ignore($site_worker->id),
+            ],
             'name' => ['required', 'string', 'max:255'],
             'contractor_name' => ['nullable', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:50'],
             'nid_number' => ['nullable', 'string', 'max:100'],
             'joining_date' => ['nullable', 'date'],
             'status' => ['required', 'in:active,inactive'],
-        ]));
+        ]);
+        $this->ensureAvailableAccount($validated['user_id'] ?? null, $site_worker);
+        $site_worker->update($validated);
 
         return redirect()->route('site-workers.show', $site_worker)->with('success', 'Site worker updated.');
     }
@@ -98,5 +123,41 @@ class SiteWorkerController extends Controller
         } while (SiteWorker::where('worker_code', $code)->exists());
 
         return $code;
+    }
+
+    private function availableAccountUsers(?SiteWorker $current = null)
+    {
+        return User::query()
+            ->whereDoesntHave('employee')
+            ->whereDoesntHave('shareholder')
+            ->where(function ($query) use ($current) {
+                $query->whereDoesntHave('siteWorker');
+
+                if ($current?->user_id) {
+                    $query->orWhereKey($current->user_id);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+    }
+
+    private function ensureAvailableAccount(?int $userId, ?SiteWorker $current = null): void
+    {
+        if (! $userId) {
+            return;
+        }
+
+        $user = User::query()->findOrFail($userId);
+        $linkedWorker = $user->siteWorker;
+
+        if (
+            $user->employee()->exists()
+            || $user->shareholder()->exists()
+            || ($linkedWorker && (! $current || $linkedWorker->isNot($current)))
+        ) {
+            throw ValidationException::withMessages([
+                'user_id' => 'This account is already linked to another profile.',
+            ]);
+        }
     }
 }

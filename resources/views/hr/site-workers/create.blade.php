@@ -13,6 +13,19 @@
             <div class="form-group col-md-4"><label>Name</label><input class="form-control" name="name" value="{{ old('name') }}" required></div>
             <div class="form-group col-md-4"><label>Contractor</label><input class="form-control" name="contractor_name" value="{{ old('contractor_name') }}"></div>
             <div class="form-group col-md-4"><label>Phone</label><input class="form-control" name="phone" value="{{ old('phone') }}" required></div>
+            <div class="form-group col-md-6">
+                <label for="user_id">Existing Login Account (optional)</label>
+                <select id="user_id" class="form-control" name="user_id">
+                    <option value="">No linked account</option>
+                    @foreach($accountUsers as $account)
+                        <option value="{{ $account->id }}" @selected(old('user_id') == $account->id)>
+                            {{ $account->name }} ({{ $account->email }})
+                        </option>
+                    @endforeach
+                </select>
+                <small class="form-text text-muted">Linking an account does not grant roles or permissions.</small>
+                @error('user_id')<small class="text-danger">{{ $message }}</small>@enderror
+            </div>
             <div class="form-group col-md-4"><label>NID</label><input class="form-control" name="nid_number" value="{{ old('nid_number') }}"></div>
             <div class="form-group col-md-4"><label>Joining date</label><input class="form-control" type="date" name="joining_date" value="{{ old('joining_date') }}"></div>
             <div class="form-group col-md-4">

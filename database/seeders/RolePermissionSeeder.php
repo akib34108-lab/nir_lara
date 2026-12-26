@@ -123,6 +123,8 @@ class RolePermissionSeeder extends Seeder
 
             'amenities' => ['list', 'create', 'view', 'edit', 'delete'],
 
+            'contact-inquiries' => ['list', 'view', 'edit', 'delete'],
+
             'floor-plans' => ['list', 'create', 'view', 'edit', 'delete'],
 
             'externalproperty' => ['view', 'create', 'edit', 'delete'],

@@ -100,7 +100,16 @@
                                 @forelse ($projects as $project)
                                     <tr>
                                         <td>{{ $project->project_code }}</td>
-                                        <td>{{ $project->project_name }}</td>
+                                        <td>
+                                            @can('projects-view')
+                                                <a href="{{ route('projects.show', $project->id) }}"
+                                                   class="font-weight-bold text-primary">
+                                                    {{ $project->project_name }}
+                                                </a>
+                                            @else
+                                                {{ $project->project_name }}
+                                            @endcan
+                                        </td>
                                         <td>{{ $project->site_address }}</td>
 
                                         {{-- Project Progress --}}

@@ -88,6 +88,28 @@
                             <div class="form-group row">
 
                                 <div class="col-md-4">
+                                    <label class="col-form-label" for="user_id">
+                                        Existing Shareholder Account
+                                    </label>
+                                    <select id="user_id"
+                                            name="user_id"
+                                            class="form-control">
+                                        <option value="">No linked account</option>
+                                        @foreach($shareholderUsers as $account)
+                                            <option value="{{ $account->id }}" @selected(old('user_id', $share_holder->user_id) == $account->id)>
+                                                {{ $account->name }} ({{ $account->email }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <small class="text-muted">
+                                        Only existing accounts with the Shareholder role are listed. This does not create or promote an account.
+                                    </small>
+                                    @error('user_id')
+                                        <small class="text-danger d-block">{{ $message }}</small>
+                                    @enderror
+                                </div>
+
+                                <div class="col-md-4">
                                     <label class="col-form-label" for="email">
                                         Email Address
                                     </label>

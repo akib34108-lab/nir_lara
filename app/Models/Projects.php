@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Projects extends Model
@@ -28,6 +29,16 @@ class Projects extends Model
     public function milestones()
     {
         return $this->hasMany(ProjectMilestone::class, 'project_id');
+    }
+
+    public function employeeAssignments(): HasMany
+    {
+        return $this->hasMany(EmployeeAssignment::class, 'project_id');
+    }
+
+    public function workerAssignments(): HasMany
+    {
+        return $this->hasMany(WorkerAssignment::class, 'project_id');
     }
 
     public function purchaseRequests()

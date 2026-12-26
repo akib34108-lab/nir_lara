@@ -92,6 +92,15 @@
         </a>
         </li>
     @endcan
+    @can('contact-inquiries-list')
+        <li class="nav-item">
+        <a class="nav-link {{ request()->routeIs('contact-inquiries.*') ? 'active' : '' }}"
+            href="{{ route('contact-inquiries.index') }}">
+            <i class="ti-email menu-icon"></i>
+            <span class="menu-title">Contact &amp; Inquiry</span>
+        </a>
+        </li>
+    @endcan
     @endif
 
     @if($isShareholderDashboard)

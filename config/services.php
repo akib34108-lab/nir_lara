@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'ollama' => [
+        'base_url' => env('OLLAMA_BASE_URL', 'http://localhost:11434'),
+        'model' => env('OLLAMA_MODEL', 'qwen2.5:1.5b'),
+        'timeout' => env('OLLAMA_TIMEOUT', 240),
+    ],
+
+    'tavily' => [
+        'api_key' => env('TAVILY_API_KEY'),
+    ],
 ];

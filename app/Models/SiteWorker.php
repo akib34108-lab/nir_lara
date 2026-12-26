@@ -7,11 +7,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SiteWorker extends Model
 {
-    protected $fillable = ['worker_code', 'name', 'contractor_name', 'phone', 'nid_number', 'joining_date', 'status'];
+    protected $fillable = ['worker_code', 'user_id', 'name', 'contractor_name', 'phone', 'nid_number', 'joining_date', 'status'];
 
     protected function casts(): array
     {
         return ['joining_date' => 'date'];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function assignments(): HasMany
